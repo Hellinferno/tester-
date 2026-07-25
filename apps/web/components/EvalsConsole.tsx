@@ -8,7 +8,7 @@ import { fileToAudio, fileToDataURL, modelInputs, OrModel, PipelineResult, prici
 import { getStored, setStored } from '../lib/settings';
 import { activeBaseUrl, activeKey, fetchProviderModels, providerNotReady } from '../lib/providers';
 import { useProvider } from '../lib/providerContext';
-import { runPool } from '../lib/pool';
+import { runBatches } from '../lib/pool';
 
 type EvalImage = { name: string; dataUrl: string };
 type EvalVoice = { name: string; data: string; format: string };
@@ -30,6 +30,7 @@ export const EvalsConsole: React.FC = () => {
   const [maxTokens, setMaxTokens] = useState(0);
   const [webSearch, setWebSearch] = useState(false);
   const [batchSize, setBatchSize] = useState(1);
+  const [batchDelaySec, setBatchDelaySec] = useState(0);
   const [inputs, setInputs] = useState<EvalInput[]>([]);
   const [results, setResults] = useState<Results>({});
   const [running, setRunning] = useState(false);
@@ -55,6 +56,7 @@ export const EvalsConsole: React.FC = () => {
     setMaxTokens(getStored('or.eval.maxtok', 0));
     setWebSearch(getStored('or.eval.web', false));
     setBatchSize(getStored('or.eval.batch', 1));
+    setBatchDelaySec(getStored('or.eval.batchdelay', 0));
     setHydrated(true);
   }, []);
   useEffect(() => {
@@ -67,6 +69,7 @@ export const EvalsConsole: React.FC = () => {
   useEffect(() => { if (hydrated) setStored('or.eval.maxtok', maxTokens); }, [hydrated, maxTokens]);
   useEffect(() => { if (hydrated) setStored('or.eval.web', webSearch); }, [hydrated, webSearch]);
   useEffect(() => { if (hydrated) setStored('or.eval.batch', batchSize); }, [hydrated, batchSize]);
+  useEffect(() => { if (hydrated) setStored('or.eval.batchdelay', batchDelaySec); }, [hydrated, batchDelaySec]);
 
   const updateItem = (id: string, patch: Partial<EvalInput>) =>
     setInputs((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -149,9 +152,11 @@ export const EvalsConsole: React.FC = () => {
     let done = 0;
     let cost = 0;
 
-    // One task per (input × model); the pool runs `batchSize` at once.
+    // One task per (input × model), run in discrete batches of `batchSize`: the
+    // whole batch settles before the next starts, with `batchDelaySec` in between.
     const tasks = inputs.flatMap((input) => models.map((model) => ({ input, model })));
-    await runPool(tasks, batchSize, async ({ input, model }) => {
+    let batchLabel = '';
+    await runBatches(tasks, batchSize, async ({ input, model }) => {
       if (stopRef.current) return;
       const audioPart = input.voice ? { data: input.voice.data, format: input.voice.format } : undefined;
       const imageUrls = input.images.map((i) => i.dataUrl);
@@ -176,7 +181,14 @@ export const EvalsConsole: React.FC = () => {
       cost += result.totalCost || 0;
       setTotalCost(cost);
       done++;
-      setProgress(`${done} / ${total}`);
+      setProgress(`${batchLabel}${done} / ${total}`);
+    }, {
+      delayMs: batchDelaySec * 1000,
+      stopped: () => stopRef.current,
+      onBatch: (batch, batches, phase) => {
+        batchLabel = batches > 1 ? `Batch ${batch} / ${batches} — ` : '';
+        setProgress(phase === 'wait' ? `${batchLabel}waiting ${batchDelaySec}s…` : `${batchLabel}${done} / ${total}`);
+      },
     });
     setRunning(false);
     setProgress('');
@@ -320,9 +332,13 @@ export const EvalsConsole: React.FC = () => {
               <input type="checkbox" checked={webSearch} onChange={(e) => setWebSearch(e.target.checked)} className="h-3.5 w-3.5 accent-studio-blue" />
               Web search
             </label>
-            <label className="flex items-center gap-2 text-xs text-studio-muted" title="How many calls run at once. Higher = faster, but too high can hit provider rate limits (429).">
+            <label className="flex items-center gap-2 text-xs text-studio-muted" title="How many runs go out together in one batch. The whole batch finishes before the next one starts.">
               Batch size
               <input type="number" min={1} max={10} value={batchSize} onChange={(e) => setBatchSize(Math.max(1, Math.min(10, Number(e.target.value))))} className="w-14 rounded-md border border-studio-border bg-white px-2 py-1 text-right text-sm text-studio-text focus:border-studio-blue focus:outline-none" />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-studio-muted" title="Pause between batches. 0 = no pause. Raise it if you hit provider rate limits (429).">
+              Batch delay (s)
+              <input type="number" min={0} step={1} value={batchDelaySec} onChange={(e) => setBatchDelaySec(Math.max(0, Number(e.target.value)))} className="w-14 rounded-md border border-studio-border bg-white px-2 py-1 text-right text-sm text-studio-text focus:border-studio-blue focus:outline-none" />
             </label>
           </div>
         </div>
