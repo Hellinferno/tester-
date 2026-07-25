@@ -255,6 +255,7 @@ export interface PipelineInput {
   provider?: Provider;
   baseUrl?: string;
   prompt: string;
+  system?: string;
   temperature?: number;
   webSearch?: boolean;
   images?: string[];
@@ -330,7 +331,9 @@ export async function runPipeline(inp: PipelineInput): Promise<PipelineResult> {
     signal: inp.signal,
     timeoutMs: inp.timeoutMs,
     maxTokens: inp.maxTokens,
-    messages: [userMessage(answerPrompt, images)],
+    messages: inp.system
+      ? [{ role: 'system', content: inp.system }, userMessage(answerPrompt, images)]
+      : [userMessage(answerPrompt, images)],
   });
   stages.push({ name: 'answer', label: 'Answer', text: r.text, usage: r.usage, latencyMs: r.latencyMs, error: r.error });
 

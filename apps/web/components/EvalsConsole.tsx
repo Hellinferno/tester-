@@ -24,6 +24,7 @@ export const EvalsConsole: React.FC = () => {
   const { provider } = useProvider();
   const [models, setModels] = useState<string[]>([]);
   const [modelDraft, setModelDraft] = useState('');
+  const [systemPrompt, setSystemPrompt] = useState('');
   const [temperature, setTemperature] = useState(0.2);
   const [timeoutSec, setTimeoutSec] = useState(90);
   const [maxTokens, setMaxTokens] = useState(0);
@@ -43,23 +44,29 @@ export const EvalsConsole: React.FC = () => {
   const folderInput = useRef<HTMLInputElement>(null);
   const targetItem = useRef<string>('');
 
+  // Persist only after restore has run — otherwise the first persist pass writes
+  // the initial defaults over the saved values (StrictMode re-runs mount effects).
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     setModels(getStored('or.eval.models', []));
+    setSystemPrompt(getStored('or.eval.system', ''));
     setTemperature(getStored('or.eval.temp', 0.2));
     setTimeoutSec(getStored('or.eval.timeout', 90));
     setMaxTokens(getStored('or.eval.maxtok', 0));
     setWebSearch(getStored('or.eval.web', false));
     setBatchSize(getStored('or.eval.batch', 1));
+    setHydrated(true);
   }, []);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
   }, [provider]);
-  useEffect(() => setStored('or.eval.models', models), [models]);
-  useEffect(() => setStored('or.eval.temp', temperature), [temperature]);
-  useEffect(() => setStored('or.eval.timeout', timeoutSec), [timeoutSec]);
-  useEffect(() => setStored('or.eval.maxtok', maxTokens), [maxTokens]);
-  useEffect(() => setStored('or.eval.web', webSearch), [webSearch]);
-  useEffect(() => setStored('or.eval.batch', batchSize), [batchSize]);
+  useEffect(() => { if (hydrated) setStored('or.eval.models', models); }, [hydrated, models]);
+  useEffect(() => { if (hydrated) setStored('or.eval.system', systemPrompt); }, [hydrated, systemPrompt]);
+  useEffect(() => { if (hydrated) setStored('or.eval.temp', temperature); }, [hydrated, temperature]);
+  useEffect(() => { if (hydrated) setStored('or.eval.timeout', timeoutSec); }, [hydrated, timeoutSec]);
+  useEffect(() => { if (hydrated) setStored('or.eval.maxtok', maxTokens); }, [hydrated, maxTokens]);
+  useEffect(() => { if (hydrated) setStored('or.eval.web', webSearch); }, [hydrated, webSearch]);
+  useEffect(() => { if (hydrated) setStored('or.eval.batch', batchSize); }, [hydrated, batchSize]);
 
   const updateItem = (id: string, patch: Partial<EvalInput>) =>
     setInputs((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -156,6 +163,7 @@ export const EvalsConsole: React.FC = () => {
         baseUrl,
         temperature,
         webSearch,
+        system: systemPrompt.trim() || undefined,
         prompt: input.prompt,
         images: imageUrls,
         audio: audioPart,
@@ -201,12 +209,12 @@ export const EvalsConsole: React.FC = () => {
         };
       }),
     }));
-    download('evals.json', JSON.stringify(payload, null, 2), 'application/json');
+    download('evals.json', JSON.stringify({ systemPrompt: systemPrompt || null, inputs: payload }, null, 2), 'application/json');
   };
 
   const exportCsv = () => {
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const header = ['input', 'images', 'voice', 'prompt', 'model', 'status', 'ocr_read', 'stt_transcript', 'answer', 'total_tokens', 'total_ms', 'cost_usd'];
+    const header = ['input', 'images', 'voice', 'prompt', 'system_prompt', 'model', 'status', 'ocr_read', 'stt_transcript', 'answer', 'total_tokens', 'total_ms', 'cost_usd'];
     const rows = [header.map(esc).join(',')];
     inputs.forEach((inp, i) => {
       models.forEach((m) => {
@@ -216,7 +224,7 @@ export const EvalsConsole: React.FC = () => {
         const stt = stages.filter((s) => s.name === 'stt').map((s) => s.text).join('\n');
         const answer = stages.find((s) => s.name === 'answer')?.text || '';
         rows.push(
-          [i + 1, inp.images.map((x) => x.name).join('; '), inp.voice?.name || '', inp.prompt, m, cell?.status || '', ocr, stt, answer, cell?.result?.totalTokens ?? '', cell?.result?.totalLatencyMs ?? '', cell?.result?.totalCost ?? '']
+          [i + 1, inp.images.map((x) => x.name).join('; '), inp.voice?.name || '', inp.prompt, systemPrompt, m, cell?.status || '', ocr, stt, answer, cell?.result?.totalTokens ?? '', cell?.result?.totalLatencyMs ?? '', cell?.result?.totalCost ?? '']
             .map(esc)
             .join(','),
         );
@@ -284,6 +292,16 @@ export const EvalsConsole: React.FC = () => {
             <button onClick={addModel} className="flex items-center gap-1 rounded-lg bg-studio-blue px-3 py-2.5 text-sm text-white hover:bg-studio-bluehover">
               <Plus className="h-4 w-4" /> Add
             </button>
+          </div>
+          <div className="mt-3">
+            <label className="mb-1.5 block text-xs font-medium text-studio-muted">System prompt (optional)</label>
+            <textarea
+              value={systemPrompt}
+              onChange={(e) => setSystemPrompt(e.target.value)}
+              rows={3}
+              placeholder="Tell the models how to behave — e.g. “Answer in one short sentence.” Applied to the answer stage of every run."
+              className="w-full resize-none rounded-lg border border-studio-border bg-white px-3 py-2 text-sm text-studio-text placeholder-studio-faint focus:border-studio-blue focus:outline-none"
+            />
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-6">
             <label className="flex items-center gap-2 text-xs text-studio-muted">
