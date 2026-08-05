@@ -5,6 +5,7 @@ import { Check, Copy, Loader2, Play, Plus, Square, X } from 'lucide-react';
 import { ModelInput } from './ModelInput';
 import { OCR_INSTRUCTION, OrModel, chat, fileToDataURL, pricingFor, usdCost, userMessage } from '../lib/openrouter';
 import { getStored, setStored } from '../lib/settings';
+import { isMistralOcrModel, mistralOcr } from '../lib/mistralOcr';
 import { activeBaseUrl, activeKey, fetchProviderModels, providerNotReady } from '../lib/providers';
 import { useProvider } from '../lib/providerContext';
 import { runPool } from '../lib/pool';
@@ -17,6 +18,7 @@ type OcrItem = {
   text?: string;
   error?: string;
   tokens?: number;
+  pages?: number;
   latencyMs?: number;
   cost?: number;
 };
@@ -71,6 +73,9 @@ export const OcrView: React.FC = () => {
     const baseUrl = activeBaseUrl(provider);
     if (!model.trim()) return setError('Pick a vision model first.');
     if (!items.length) return setError('Add at least one image.');
+    const useOcrApi = isMistralOcrModel(model);
+    if (useOcrApi && provider !== 'custom')
+      return setError('mistral-ocr models need the Custom provider with base URL https://api.mistral.ai/v1.');
 
     stopRef.current = false;
     const controller = new AbortController();
@@ -80,7 +85,19 @@ export const OcrView: React.FC = () => {
 
     await runPool(items, batchSize, async (item) => {
       if (stopRef.current) return;
-      patch(item.id, { status: 'running', text: undefined, error: undefined });
+      patch(item.id, { status: 'running', text: undefined, error: undefined, tokens: undefined, pages: undefined, cost: undefined });
+      if (useOcrApi) {
+        const r = await mistralOcr({
+          model,
+          apiKey,
+          baseUrl: baseUrl || '',
+          imageDataUrl: item.dataUrl,
+          timeoutMs: 90_000,
+          signal: controller.signal,
+        });
+        patch(item.id, { status: r.error ? 'error' : 'done', text: r.text, error: r.error, pages: r.pages, latencyMs: r.latencyMs });
+        return;
+      }
       const r = await chat({
         model,
         apiKey,
@@ -171,6 +188,11 @@ export const OcrView: React.FC = () => {
               rows={2}
               className="w-full resize-none rounded-lg border border-studio-border bg-white px-3 py-2 text-sm text-studio-text focus:border-studio-blue focus:outline-none"
             />
+            {isMistralOcrModel(model) && (
+              <p className="mt-1 text-[11px] text-studio-faint">
+                mistral-ocr models use Mistral&apos;s dedicated OCR endpoint: the instruction is ignored and the result is the page&apos;s markdown. Billed per page, not per token.
+              </p>
+            )}
           </div>
         </div>
 
@@ -201,7 +223,7 @@ export const OcrView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       {it.status === 'done' && (
                         <span className="font-mono text-[10px] text-studio-faint">
-                          {it.tokens != null ? `${it.tokens} tok · ` : ''}{it.latencyMs} ms
+                          {it.tokens != null ? `${it.tokens} tok · ` : ''}{it.pages != null ? `${it.pages} pg · ` : ''}{it.latencyMs} ms
                           {it.cost != null ? ` · ${fmtUsd(it.cost)}` : ''}
                         </span>
                       )}
