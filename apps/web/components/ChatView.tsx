@@ -33,7 +33,7 @@ type Turn = {
 const fmtUsd = (c: number) => '$' + c.toFixed(c >= 0.01 ? 4 : 6);
 
 export const ChatView: React.FC = () => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const [model, setModel] = useState('');
   const [temperature, setTemperature] = useState(0.7);
   const [timeoutSec, setTimeoutSec] = useState(90);
@@ -66,7 +66,7 @@ export const ChatView: React.FC = () => {
   }, []);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   useEffect(() => setStored('or.chat.model', model), [model]);
   useEffect(() => setStored('or.chat.temp', temperature), [temperature]);
   useEffect(() => setStored('or.chat.timeout', timeoutSec), [timeoutSec]);

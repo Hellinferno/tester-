@@ -62,7 +62,7 @@ interface Props {
 }
 
 export const PromptTesterDataset: React.FC<Props> = ({ modeSwitch, running, setRunning, rows, setRows, results, setResults }) => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const cfg = usePromptTesterConfig();
   const [batchSize, setBatchSize] = useState(3);
   const [batchDelaySec, setBatchDelaySec] = useState(0);
@@ -97,7 +97,7 @@ export const PromptTesterDataset: React.FC<Props> = ({ modeSwitch, running, setR
   useEffect(() => { if (hydrated) setStored('or.prompttester.timeout', timeoutSec); }, [hydrated, timeoutSec]);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   // Stable callbacks — inline arrows here would silently defeat the row memo.

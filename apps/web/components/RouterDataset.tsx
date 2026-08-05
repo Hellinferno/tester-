@@ -20,7 +20,7 @@ let idSeq = 0;
 // Single mode, one full result card per item. Build items by hand or import a
 // folder (pairs image i with voice i by sorted filename).
 export const RouterDataset: React.FC<{ modeSwitch: React.ReactNode }> = ({ modeSwitch }) => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const cfg = useRouterConfig();
   const [dataset, setDataset] = useState<Item[]>([]);
   const [results, setResults] = useState<Record<string, Cell>>({});
@@ -37,7 +37,7 @@ export const RouterDataset: React.FC<{ modeSwitch: React.ReactNode }> = ({ modeS
 
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const updateItem = (id: string, patch: Partial<Item>) => setDataset((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));

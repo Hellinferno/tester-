@@ -27,7 +27,7 @@ let idSeq = 0;
 const fmtUsd = (c: number) => '$' + c.toFixed(c >= 0.01 ? 4 : 6);
 
 export const OcrView: React.FC = () => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const [model, setModel] = useState('');
   const [instruction, setInstruction] = useState(OCR_INSTRUCTION);
   const [maxTokens, setMaxTokens] = useState(0);
@@ -51,7 +51,7 @@ export const OcrView: React.FC = () => {
   useEffect(() => setStored('or.ocr.batch', batchSize), [batchSize]);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
 
   const addImages = async (files: FileList | null) => {
     if (!files) return;

@@ -25,7 +25,7 @@ let idSeq = 0;
 const fmtUsd = (c: number) => '$' + c.toFixed(c >= 0.01 ? 4 : 6);
 
 export const SttView: React.FC = () => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const [model, setModel] = useState('');
   const [instruction, setInstruction] = useState(STT_INSTRUCTION);
   const [maxTokens, setMaxTokens] = useState(0);
@@ -49,7 +49,7 @@ export const SttView: React.FC = () => {
   useEffect(() => setStored('or.stt.batch', batchSize), [batchSize]);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
 
   const addAudio = async (files: FileList | null) => {
     if (!files) return;

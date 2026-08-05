@@ -21,7 +21,7 @@ let idSeq = 0;
 const fmtUsd = (c: number) => '$' + c.toFixed(c >= 0.01 ? 4 : 6);
 
 export const EvalsConsole: React.FC = () => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const [models, setModels] = useState<string[]>([]);
   const [modelDraft, setModelDraft] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('');
@@ -61,7 +61,7 @@ export const EvalsConsole: React.FC = () => {
   }, []);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   useEffect(() => { if (hydrated) setStored('or.eval.models', models); }, [hydrated, models]);
   useEffect(() => { if (hydrated) setStored('or.eval.system', systemPrompt); }, [hydrated, systemPrompt]);
   useEffect(() => { if (hydrated) setStored('or.eval.temp', temperature); }, [hydrated, temperature]);

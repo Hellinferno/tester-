@@ -1,40 +1,48 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, KeyRound, X } from 'lucide-react';
+import { Check, Eye, EyeOff, KeyRound, Plus, X } from 'lucide-react';
 import {
-  getCustomBaseUrl,
-  getCustomKey,
+  CustomEndpoint,
+  endpointLabel,
+  getActiveEndpoint,
+  getActiveEndpointId,
+  getCustomEndpoints,
   getGeminiKey,
   getOpenRouterKey,
-  setCustomBaseUrl,
-  setCustomKey,
+  newEndpointId,
+  setActiveEndpointId,
+  setCustomEndpoints,
   setGeminiKey,
   setOpenRouterKey,
 } from '../../lib/settings';
 import { useProvider } from '../../lib/providerContext';
 
 // Sidebar "Keys & provider" button + modal. All keys/URLs live only in the
-// browser's localStorage. The provider toggle chooses which one every call uses.
+// browser's localStorage. The provider toggle chooses which one every call
+// uses; several custom endpoints can be saved, with one marked active.
 export const SettingsPanel: React.FC = () => {
-  const { provider, setProvider } = useProvider();
+  const { provider, setProvider, bumpEndpoints } = useProvider();
   const [open, setOpen] = useState(false);
   const [orKey, setOrKey] = useState('');
   const [gemKey, setGemKey] = useState('');
-  const [customBase, setCustomBase] = useState('');
-  const [customKeyVal, setCustomKeyVal] = useState('');
+  const [endpoints, setEndpoints] = useState<CustomEndpoint[]>([]);
+  const [activeId, setActiveId] = useState('');
   const [reveal, setReveal] = useState(false);
   const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
+  const [customLabel, setCustomLabel] = useState('Custom endpoint');
 
   const refreshBadge = () => {
+    const ep = getActiveEndpoint();
     const ok =
       provider === 'gemini'
         ? getGeminiKey().length > 0
         : provider === 'custom'
-          ? getCustomBaseUrl().length > 0 && getCustomKey().length > 0
+          ? !!ep && ep.baseUrl.length > 0 && ep.key.length > 0
           : getOpenRouterKey().length > 0;
     setReady(ok);
+    setCustomLabel(ep ? endpointLabel(ep) : 'Custom endpoint');
   };
 
   useEffect(() => {
@@ -42,24 +50,49 @@ export const SettingsPanel: React.FC = () => {
     if (open) {
       setOrKey(getOpenRouterKey());
       setGemKey(getGeminiKey());
-      setCustomBase(getCustomBaseUrl());
-      setCustomKeyVal(getCustomKey());
+      const list = getCustomEndpoints();
+      // Start with one blank row so there's always something to fill in.
+      setEndpoints(list.length ? list : [{ id: newEndpointId(), name: '', baseUrl: '', key: '' }]);
+      setActiveId(getActiveEndpointId() || list[0]?.id || '');
       setSaved(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, provider]);
 
+  const patchEndpoint = (id: string, p: Partial<CustomEndpoint>) =>
+    setEndpoints((prev) => prev.map((e) => (e.id === id ? { ...e, ...p } : e)));
+
+  const removeEndpoint = (id: string) =>
+    setEndpoints((prev) => {
+      const next = prev.filter((e) => e.id !== id);
+      if (activeId === id) setActiveId(next[0]?.id || '');
+      return next;
+    });
+
+  const addEndpoint = () => {
+    const ep = { id: newEndpointId(), name: '', baseUrl: '', key: '' };
+    setEndpoints((prev) => [...prev, ep]);
+    if (!activeId) setActiveId(ep.id);
+  };
+
   const handleSave = () => {
     setOpenRouterKey(orKey);
     setGeminiKey(gemKey);
-    setCustomBaseUrl(customBase);
-    setCustomKey(customKeyVal);
+    setCustomEndpoints(endpoints);
+    // Blank rows are dropped on save — re-read so the UI matches storage and
+    // the active id never points at a dropped row.
+    const persisted = getCustomEndpoints();
+    const active = persisted.find((e) => e.id === activeId) || persisted[0];
+    setActiveEndpointId(active?.id || '');
+    setEndpoints(persisted.length ? persisted : [{ id: newEndpointId(), name: '', baseUrl: '', key: '' }]);
+    setActiveId(active?.id || '');
     refreshBadge();
+    bumpEndpoints();
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };
 
-  const label = provider === 'gemini' ? 'Gemini key' : provider === 'custom' ? 'Custom endpoint' : 'OpenRouter key';
+  const label = provider === 'gemini' ? 'Gemini key' : provider === 'custom' ? customLabel : 'OpenRouter key';
 
   return (
     <>
@@ -68,7 +101,7 @@ export const SettingsPanel: React.FC = () => {
         className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm text-studio-text transition-colors hover:bg-studio-hover"
       >
         <KeyRound className="h-[18px] w-[18px] text-studio-muted" />
-        <span className="flex-1 text-left">{label}</span>
+        <span className="flex-1 truncate text-left">{label}</span>
         <span className={`h-2 w-2 rounded-full ${ready ? 'bg-emerald-500' : 'bg-amber-500'}`} />
       </button>
 
@@ -106,27 +139,64 @@ export const SettingsPanel: React.FC = () => {
             <KeyField label="OpenRouter API key" value={orKey} onChange={setOrKey} reveal={reveal} placeholder="sk-or-v1-..." active={provider === 'openrouter'} />
             <KeyField label="Gemini API key" value={gemKey} onChange={setGemKey} reveal={reveal} placeholder="AIza..." active={provider === 'gemini'} />
 
-            {/* custom endpoint */}
+            {/* custom endpoints */}
             <div className="mt-4">
               <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-studio-muted">
-                Custom endpoint (OpenAI-compatible)
+                Custom endpoints (OpenAI-compatible)
                 {provider === 'custom' && <span className="rounded-full bg-studio-bluesoft px-1.5 text-[10px] text-studio-bluetext">active</span>}
               </label>
-              <input
-                type="text"
-                value={customBase}
-                onChange={(e) => setCustomBase(e.target.value)}
-                placeholder="Base URL — e.g. https://api.groq.com/openai/v1"
-                className="w-full rounded-lg border border-studio-border bg-white p-2.5 text-sm text-studio-text placeholder-studio-faint focus:border-studio-blue focus:outline-none focus:ring-1 focus:ring-studio-blue"
-              />
-              <input
-                type={reveal ? 'text' : 'password'}
-                value={customKeyVal}
-                onChange={(e) => setCustomKeyVal(e.target.value)}
-                placeholder="API key for that endpoint"
-                className="mt-2 w-full rounded-lg border border-studio-border bg-white p-2.5 text-sm text-studio-text placeholder-studio-faint focus:border-studio-blue focus:outline-none focus:ring-1 focus:ring-studio-blue"
-              />
-              <p className="mt-1 text-xs text-studio-faint">Any router with an OpenAI-style /chat/completions (Groq, Together, Fireworks…).</p>
+              <div className="space-y-2">
+                {endpoints.map((ep) => (
+                  <div
+                    key={ep.id}
+                    className={`rounded-lg border p-2.5 ${activeId === ep.id ? 'border-studio-blue bg-studio-bluesoft/30' : 'border-studio-border'}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="active-endpoint"
+                        checked={activeId === ep.id}
+                        onChange={() => setActiveId(ep.id)}
+                        title="Use this endpoint for all custom calls"
+                        className="h-3.5 w-3.5 shrink-0 accent-studio-blue"
+                      />
+                      <input
+                        type="text"
+                        value={ep.name}
+                        onChange={(e) => patchEndpoint(ep.id, { name: e.target.value })}
+                        placeholder="Name — e.g. Mistral"
+                        className="min-w-0 flex-1 rounded-md border border-studio-border bg-white px-2.5 py-1.5 text-sm text-studio-text placeholder-studio-faint focus:border-studio-blue focus:outline-none"
+                      />
+                      <button onClick={() => removeEndpoint(ep.id)} title="Remove endpoint" className="text-studio-muted hover:text-studio-text">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={ep.baseUrl}
+                      onChange={(e) => patchEndpoint(ep.id, { baseUrl: e.target.value })}
+                      placeholder="Base URL — e.g. https://api.mistral.ai/v1"
+                      className="mt-2 w-full rounded-md border border-studio-border bg-white px-2.5 py-1.5 text-sm text-studio-text placeholder-studio-faint focus:border-studio-blue focus:outline-none"
+                    />
+                    <input
+                      type={reveal ? 'text' : 'password'}
+                      value={ep.key}
+                      onChange={(e) => patchEndpoint(ep.id, { key: e.target.value })}
+                      placeholder="API key for that endpoint"
+                      className="mt-2 w-full rounded-md border border-studio-border bg-white px-2.5 py-1.5 text-sm text-studio-text placeholder-studio-faint focus:border-studio-blue focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={addEndpoint}
+                className="mt-2 flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add endpoint
+              </button>
+              <p className="mt-1.5 text-xs text-studio-faint">
+                Any router with an OpenAI-style /chat/completions (Mistral, Groq, Together…). The selected one is used for all custom calls.
+              </p>
             </div>
 
             <div className="mt-4 flex items-center justify-between">

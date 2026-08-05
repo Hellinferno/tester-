@@ -7,6 +7,7 @@ import { getStored, setStored } from '../lib/settings';
 import { useProvider } from '../lib/providerContext';
 
 function useLiveModels(provider: Provider): OrModel[] {
+  const { endpointsVersion } = useProvider();
   const [models, setModels] = useState<OrModel[]>([]);
   useEffect(() => {
     let alive = true;
@@ -16,7 +17,7 @@ function useLiveModels(provider: Provider): OrModel[] {
     return () => {
       alive = false;
     };
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   return models;
 }
 

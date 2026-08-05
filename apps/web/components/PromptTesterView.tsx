@@ -67,7 +67,7 @@ const SinglePanel: React.FC<{ modeSwitch: React.ReactNode; running: boolean; set
   running,
   setRunning,
 }) => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const cfg = usePromptTesterConfig();
   const [query, setQuery] = useState('');
   const [images, setImages] = useState<File[]>([]);
@@ -90,7 +90,7 @@ const SinglePanel: React.FC<{ modeSwitch: React.ReactNode; running: boolean; set
   useEffect(() => { if (hydrated) setStored('or.prompttester.expected', expected); }, [hydrated, expected]);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   // Leaving the panel mid-run would otherwise keep billing invisibly.
   useEffect(() => () => abortRef.current?.abort(), []);
 

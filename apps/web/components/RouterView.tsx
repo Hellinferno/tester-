@@ -41,7 +41,7 @@ export const RouterView: React.FC = () => {
 };
 
 const RunPanel: React.FC<{ modeSwitch: React.ReactNode }> = ({ modeSwitch }) => {
-  const { provider } = useProvider();
+  const { provider, endpointsVersion } = useProvider();
   const cfg = useRouterConfig();
   const [prompt, setPrompt] = useState('');
   const [images, setImages] = useState<Img[]>([]);
@@ -69,7 +69,7 @@ const RunPanel: React.FC<{ modeSwitch: React.ReactNode }> = ({ modeSwitch }) => 
   useEffect(() => setStored('or.router.comparemodels', compareModels), [compareModels]);
   useEffect(() => {
     fetchProviderModels(provider).then(setModelList);
-  }, [provider]);
+  }, [provider, endpointsVersion]);
   // Leaving the panel (mode/tab switch) cancels any in-flight run so it can't
   // keep billing or set state on an unmounted component.
   useEffect(() => () => abortRef.current?.abort(), []);
