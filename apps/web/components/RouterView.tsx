@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, ImageIcon, Loader2, Mic, Play, Plus, Sparkles, Square, X } from 'lucide-react';
+import { MarkdownOutput } from './MarkdownOutput';
 import { ModelInput } from './ModelInput';
 import { RouterDataset } from './RouterDataset';
 import { fileToAudio, fileToDataURL, OrModel } from '../lib/openrouter';
@@ -307,7 +308,7 @@ const RunPanel: React.FC<{ modeSwitch: React.ReactNode }> = ({ modeSwitch }) => 
                               {r.scout && <span className="rounded-full bg-studio-bluesoft px-1.5 py-0.5 text-studio-bluetext">{r.scout.subject}</span>}
                               {r.scout && <span className="rounded-full bg-studio-hover px-1.5 py-0.5 text-studio-muted">{r.scout.difficulty}</span>}
                             </div>
-                            <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[12px] leading-5 text-studio-text">{r.answer || <span className="text-studio-faint">(no answer)</span>}</div>
+                            <div className="max-h-40 overflow-y-auto text-[12px] leading-5 text-studio-text">{r.answer ? <MarkdownOutput text={r.answer} /> : <span className="text-studio-faint">(no answer)</span>}</div>
                             {r.finalValue && <div className="text-[12px] font-medium">→ {r.finalValue}</div>}
                             <div className="flex flex-wrap gap-1">
                               {c.key === cheapestKey && <Badge cls="bg-emerald-100 text-emerald-700">🏆 cheapest</Badge>}

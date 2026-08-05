@@ -8,6 +8,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
+import { MarkdownOutput } from './MarkdownOutput';
 import { ModelInput } from './ModelInput';
 import { ChatMessage, Provider, chat, userMessage, usdCost } from '../lib/openrouter';
 import { getStored, setStored } from '../lib/settings';
@@ -227,7 +228,7 @@ export const PromptResultCard: React.FC<{ label: string; cell: CardResult; showA
         <StatusDot status={cell.status} />
       </div>
       <div
-        className={`${compact ? 'max-h-40' : 'max-h-72'} min-h-[3rem] overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-studio-text`}
+        className={`${compact ? 'max-h-40' : 'max-h-72'} min-h-[3rem] overflow-y-auto text-[13px] leading-6 text-studio-text`}
       >
         {cell.status === 'idle' && <span className="text-studio-faint">{compact ? '—' : 'Not run yet'}</span>}
         {cell.status === 'running' && (
@@ -235,8 +236,8 @@ export const PromptResultCard: React.FC<{ label: string; cell: CardResult; showA
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Running…
           </span>
         )}
-        {cell.status === 'error' && <span className="text-red-600">{cell.error}</span>}
-        {settled && (cell.text || <span className="text-studio-faint">(no answer)</span>)}
+        {cell.status === 'error' && <span className="whitespace-pre-wrap text-red-600">{cell.error}</span>}
+        {settled && (cell.text ? <MarkdownOutput text={cell.text} /> : <span className="text-studio-faint">(no answer)</span>)}
       </div>
       {settled && (
         <div className="mt-2 font-mono text-[11px] text-studio-faint">

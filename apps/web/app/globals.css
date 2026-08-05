@@ -60,3 +60,10 @@ input[type='range']::-webkit-slider-thumb {
 input[type='range']::-webkit-slider-thumb:hover {
   box-shadow: 0 0 0 6px rgba(11, 87, 208, 0.15);
 }
+
+/* KaTeX display math can be wider than a result pane — scroll it instead of overflowing. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}

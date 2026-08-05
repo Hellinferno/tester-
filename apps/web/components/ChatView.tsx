@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ImageIcon, Loader2, Mic, Sparkles, Square, Trash2, X } from 'lucide-react';
+import { MarkdownOutput } from './MarkdownOutput';
 import { RunSettings } from './RunSettings';
 import { StageBlock } from './StageBlock';
 import {
@@ -258,7 +259,7 @@ export const ChatView: React.FC = () => {
                           </div>
                         ) : (
                           <>
-                            <div className="whitespace-pre-wrap text-[15px] leading-7">{t.text}</div>
+                            <div className="text-[15px] leading-7">{t.text ? <MarkdownOutput text={t.text} /> : null}</div>
                             {t.metrics?.latencyMs != null && (
                               <div className="mt-1 text-[11px] text-studio-faint">
                                 {t.metrics.tokens != null ? `${t.metrics.tokens} tok · ` : ''}
@@ -277,8 +278,8 @@ export const ChatView: React.FC = () => {
                     <div className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-studio-blue text-white">
                       <Sparkles className="h-4 w-4" />
                     </div>
-                    <div className="min-w-0 flex-1 whitespace-pre-wrap text-[15px] leading-7">
-                      {streamText || <Loader2 className="h-4 w-4 animate-spin text-studio-muted" />}
+                    <div className="min-w-0 flex-1 text-[15px] leading-7">
+                      {streamText ? <MarkdownOutput text={streamText} /> : <Loader2 className="h-4 w-4 animate-spin text-studio-muted" />}
                       {streamText && <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-studio-blue align-middle" />}
                     </div>
                   </div>

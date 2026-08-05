@@ -31,6 +31,7 @@ export async function mistralOcr(opts: {
       body: JSON.stringify({
         model: opts.model,
         document: { type: 'image_url', image_url: opts.imageDataUrl },
+        include_image_base64: true,
       }),
       signal,
     });
@@ -40,12 +41,23 @@ export async function mistralOcr(opts: {
       return { text: '', latencyMs, error: `HTTP ${res.status}: ${errorDetail(detail)}` };
     }
     const json = await res.json();
-    const pages: Array<{ markdown?: string }> = Array.isArray(json.pages) ? json.pages : [];
-    return {
-      text: pages.map((p) => p.markdown ?? '').join('\n\n').trim(),
-      pages: json.usage_info?.pages_processed ?? pages.length,
-      latencyMs,
-    };
+    const pages: Array<{ markdown?: string; images?: Array<{ id?: string; image_base64?: string | null }> }> =
+      Array.isArray(json.pages) ? json.pages : [];
+    // The markdown references extracted figures by id (e.g. ![...](img-0.jpeg));
+    // swap those for inline data URLs so diagrams actually display.
+    const text = pages
+      .map((p) => {
+        let md = p.markdown ?? '';
+        for (const img of p.images ?? []) {
+          if (!img?.id || !img.image_base64) continue;
+          const src = img.image_base64.startsWith('data:') ? img.image_base64 : `data:image/jpeg;base64,${img.image_base64}`;
+          md = md.split(`(${img.id})`).join(`(${src})`);
+        }
+        return md;
+      })
+      .join('\n\n')
+      .trim();
+    return { text, pages: json.usage_info?.pages_processed ?? pages.length, latencyMs };
   } catch (e: any) {
     return { text: '', latencyMs: Date.now() - start, error: abortMessage(e) || String(e) };
   } finally {

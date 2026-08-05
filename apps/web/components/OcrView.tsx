@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, FolderOpen, Loader2, Play, Plus, Square, X } from 'lucide-react';
+import { MarkdownOutput } from './MarkdownOutput';
 import { ModelInput } from './ModelInput';
 import { download } from './RouterShared';
 import { OCR_INSTRUCTION, OrModel, chat, fileToDataURL, pricingFor, usdCost, userMessage } from '../lib/openrouter';
@@ -44,6 +45,7 @@ export const OcrView: React.FC = () => {
   const [modelList, setModelList] = useState<OrModel[]>([]);
   const [copiedId, setCopiedId] = useState('');
   const [copiedAll, setCopiedAll] = useState(false);
+  const [showRaw, setShowRaw] = useState(false);
   const stopRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -266,6 +268,10 @@ export const OcrView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {finished.length > 0 && (
               <>
+                <label className="flex items-center gap-1.5 text-xs text-studio-muted" title="Show the raw extracted text instead of rendered markdown/math">
+                  <input type="checkbox" checked={showRaw} onChange={(e) => setShowRaw(e.target.checked)} className="accent-studio-blue" />
+                  Raw
+                </label>
                 <button
                   onClick={copyAll}
                   title="Copy every result with its image name"
@@ -341,13 +347,14 @@ export const OcrView: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                  <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg bg-studio-surface p-2.5 text-[13px] leading-6 text-studio-text">
+                  <div className={`max-h-72 overflow-y-auto rounded-lg bg-studio-surface p-2.5 text-[13px] leading-6 text-studio-text ${it.status === 'done' && !showRaw ? '' : 'whitespace-pre-wrap'}`}>
                     {it.status === 'idle' && <span className="text-studio-faint">Not run yet</span>}
                     {it.status === 'running' && (
                       <span className="flex items-center gap-2 text-studio-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading…</span>
                     )}
                     {it.status === 'error' && <span className="text-red-600">{it.error}</span>}
-                    {it.status === 'done' && (it.text || '(no text found)')}
+                    {it.status === 'done' &&
+                      (it.text ? showRaw ? it.text : <MarkdownOutput text={it.text} /> : '(no text found)')}
                   </div>
                 </div>
               </div>

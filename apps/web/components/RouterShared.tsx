@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { MarkdownOutput } from './MarkdownOutput';
 import { ModelInput } from './ModelInput';
 import { OrModel } from '../lib/openrouter';
 import { getStored, setStored } from '../lib/settings';
@@ -192,8 +193,8 @@ export const RouterRunCard: React.FC<{ run: RouterRun; budgetSec: number }> = ({
           <span className="text-[11px] font-semibold uppercase tracking-wide text-studio-muted">Answer</span>
           {typeof run.confidence === 'number' && <span className="text-[10px] text-studio-faint">conf {run.confidence.toFixed(2)}</span>}
         </div>
-        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-studio-text">
-          {run.answer || <span className="text-studio-faint">(no answer)</span>}
+        <div className="max-h-72 overflow-y-auto text-[13px] leading-6 text-studio-text">
+          {run.answer ? <MarkdownOutput text={run.answer} /> : <span className="text-studio-faint">(no answer)</span>}
         </div>
         {run.finalValue && <div className="mt-2 text-sm font-medium text-studio-text">Final answer: {run.finalValue}</div>}
       </div>

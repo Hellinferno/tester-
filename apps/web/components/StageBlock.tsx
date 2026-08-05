@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Stage } from '../lib/openrouter';
+import { MarkdownOutput } from './MarkdownOutput';
 
 /** Renders one pipeline step (OCR read / STT transcript / Answer) with its own
  *  output plus token usage and time taken. */
@@ -20,11 +21,13 @@ export const StageBlock: React.FC<{ stage: Stage; muted?: boolean; thumb?: strin
         {stage.latencyMs} ms
       </span>
     </div>
-    <div className="max-h-56 overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-studio-text">
+    <div className="max-h-56 overflow-y-auto text-[13px] leading-6 text-studio-text">
       {stage.error ? (
-        <span className="text-red-600">{stage.error}</span>
+        <span className="whitespace-pre-wrap text-red-600">{stage.error}</span>
+      ) : stage.text ? (
+        <MarkdownOutput text={stage.text} />
       ) : (
-        stage.text || <span className="text-studio-faint">(empty)</span>
+        <span className="text-studio-faint">(empty)</span>
       )}
     </div>
   </div>
