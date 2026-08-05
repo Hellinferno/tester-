@@ -1,0 +1,34 @@
+# Database (Supabase / Postgres + pgvector)
+
+This area documents the **durable data layer** of the Smart Tutor Lamp (codename **Lumos**): a single PostgreSQL database hosted on **Supabase**, accessed asynchronously from the backend via **SQLAlchemy 2.x + asyncpg**, and extended with **pgvector** (long-term ANN memory), `pgcrypto`, and `pg_stat_statements`. It is the source of truth for everything that must survive a process restart or be queried after the fact — devices and QR pairing, conversation sessions and turns, per-turn pipeline traces, the cross-session learner profile, lifecycle events, the per-API-call cost ledger, the admin allowlist, and a separate four-table multi-LLM evaluation bench. A defining architectural choice runs through every doc: Clerk owns human identity, so there is intentionally **no `users` table** — every row instead carries the Clerk `user_id` string denormalized for join-free per-user reads. The database is *optional at boot*; the app degrades cleanly to stateless when `DATABASE_URL` is unset, and Redis (when present) is only a read accelerator in front of Postgres, never a second source of truth.
+
+The three documents below move from **schema** (what the tables are) to **repositories** (the crash-safe code that reads/writes them) to **operations** (Supabase project setup, RLS, the Clerk↔Supabase JWT bridge, migrations, and a full SQL cookbook). Start with the overview to learn the **24-table** schema, then drop into the storage-layer or Supabase-setup docs depending on whether you are writing application code or operating the database.
+
+> **Updated 2026-07-03:** the schema grew from 16 to 24 ORM tables — five pilot-instrumentation tables (writer `app/storage/pilot.py`), three analytics-tagging tables (`syllabus_topics`/`turn_topics`/`turn_mistakes`, offline workers), and OTA `firmware_releases` (`app/services/ota_release.py`). See §7.13 of the overview and §9A of the storage-layer doc.
+
+## Documents
+
+| Document | Summary |
+| --- | --- |
+| [00-overview-and-schema.md](00-overview-and-schema.md) | The definitive reference for the storage layer's technology, connection management, and full schema. Covers the SQLAlchemy/asyncpg stack, the lazy engine and SSL auto-detection in `session.py`, schema conventions, and a table-by-table walkthrough of all 24 tables (devices, pairing_codes, user_profiles, sessions, turns, turn_traces, user_memory, events, cost_log, admins, the four model-bench tables, the eight 2026-07-03 additions — pilot F1/F2/F5/F7 + personalization, syllabus/topic/mistake tagging, and OTA firmware_releases — plus the deferred `memories`). Includes the ER diagram, index inventory, and deliberate denormalizations. |
+| [01-storage-layer.md](01-storage-layer.md) | Describes the `app/storage/` repository tier (Layer 9) — the off-hot-path persistence boundary between the live turn pipeline and Postgres/object-storage. Documents each module's exact SQL/ORM (turns, blobs, events, memory_vec, model_eval, pilot, user_memory, user_profiles, dev_capture) and the central invariant that persistence is fire-and-forget, DB-gated, and never blocks or slows a live turn. Includes module→table maps, the "house style" patterns, error handling, and end-to-end diagrams. |
+| [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) | The operations guide: Supabase project creation, backend connection, the full durable + analytics + scalable schema, the `pgvector`/`pgcrypto`/`pg_stat_statements` extensions, and Row-Level Security. Walks through the Clerk↔Supabase JWT bridge, materialized views, Alembic migrations, the admin allowlist (`admin_setup.sql`), and the reconnect-resume and smart-compaction algorithms. Ends with a complete operational SQL cookbook (health, pairing, conversations, memory, cost, analytics, integrity, housekeeping) and a setup checklist. |
+
+## Where to find X
+
+- **The full list of tables and their columns** → [00-overview-and-schema.md](00-overview-and-schema.md) (§7 Table-by-Table Reference) and [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§7 Table-by-table breakdown).
+- **The entity-relationship diagram** → [00-overview-and-schema.md](00-overview-and-schema.md) (§8) or [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§5 / §28).
+- **How connections, the async engine, pooling, and SSL are configured** → [00-overview-and-schema.md](00-overview-and-schema.md) (§4 `session.py`).
+- **Why there is no `users` table / how Clerk identity maps to rows** → [00-overview-and-schema.md](00-overview-and-schema.md) (intro) and [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§10 Clerk↔Supabase JWT bridge).
+- **The code that actually writes turns, events, and blobs** → [01-storage-layer.md](01-storage-layer.md) (module-by-module, §5–§13).
+- **How persistence stays off the hot path / never blocks a response** → [01-storage-layer.md](01-storage-layer.md) (§3 Cross-cutting patterns, §15 error handling).
+- **pgvector long-term memory** → [01-storage-layer.md](01-storage-layer.md) (§8 `memory_vec.py`, deferred stub) and [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§14 ANN algorithm).
+- **Setting up a new Supabase project / first-time install** → [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§3–§4, §29 checklist).
+- **Row-Level Security (RLS) policies** → [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§9).
+- **Alembic migrations** → [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§16); current-state vs. documented path in [00-overview-and-schema.md](00-overview-and-schema.md) (§15).
+- **The admin allowlist / who can open `/admin`** → [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§18 `admin_setup.sql`); the `admins` table in [00-overview-and-schema.md](00-overview-and-schema.md) (§7.10).
+- **Ready-to-run SQL for debugging and analytics** → [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§19–§20 operational SQL cookbook).
+- **The multi-LLM evaluation bench tables** → [00-overview-and-schema.md](00-overview-and-schema.md) (§7.11) and [01-storage-layer.md](01-storage-layer.md) (§9 `model_eval.py`).
+- **Index inventory and rationale** → [00-overview-and-schema.md](00-overview-and-schema.md) (§9) and [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§8).
+- **Stored media / audio + image blobs** → [01-storage-layer.md](01-storage-layer.md) (§6 `blobs.py`) and [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§21 Supabase Storage).
+- **The Redis accelerator seam** → [02-supabase-setup-queries-and-rls.md](02-supabase-setup-queries-and-rls.md) (§15); invariant stated in [00-overview-and-schema.md](00-overview-and-schema.md) (§1).

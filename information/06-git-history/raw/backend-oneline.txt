@@ -1,0 +1,136 @@
+5ea5815 | 2026-07-11 | ayushmaitistartups-cmyk | Admin Analytics: add question Level + per-question escalation to Questions table
+7387ed7 | 2026-07-11 | ayushmaitistartups-cmyk | Admin dashboard: escalation breakdown + fix Tier/model & Reason accuracy
+9b245cc | 2026-07-11 | ayushmaitistartups-cmyk | Analytics: bucket today/yesterday + trend by IST, not UTC
+6adc1d1 | 2026-07-11 | ayushmaitistartups-cmyk | Analytics: lamp-only + failure Reason (drop web-simulator turns)
+f2505a0 | 2026-07-11 | ayushmaitistartups-cmyk | Analytics questions: include failed/cancelled turns (source turn_traces)
+4b96e63 | 2026-07-11 | ayushmaitistartups-cmyk | Analytics: rename "Upload from lamp" stage to "Lamp response loading"
+7fd47cd | 2026-07-11 | ayushmaitistartups-cmyk | Record equation/graph/voice latency in document-mode dispatch (the lamp's path)
+591ca0b | 2026-07-11 | ayushmaitistartups-cmyk | Fix Gemini "Tutor unavailable": `given` open-dict -> typed list[GivenItem]
+7a8088d | 2026-07-11 | ayushmaitistartups-cmyk | Record equation + voice latency in the sync-to-audio dispatch path
+a26a9f5 | 2026-07-10 | ayushmaitistartups-cmyk | Track graph-render latency as its own analytics stage
+2616aca | 2026-07-10 | ayushmaitistartups-cmyk | analytics summary: expose n_generation (generation-avg sample count)
+230f74b | 2026-07-10 | ayushmaitistartups-cmyk | Revert stale config.py clobber; keep only the intended main.py gzip change
+070a65a | 2026-07-10 | ayushmaitistartups-cmyk | Sync main.py + config.py to latest collaborator edits
+87b4759 | 2026-07-10 | ayushmaitistartups-cmyk | Add equation-render + TTS latency to analytics questions rows
+324bc6d | 2026-07-09 | ayushmaitistartups-cmyk | Add range-aware admin analytics endpoints + model-selection latency
+e53ce33 | 2026-07-08 | ayushmaitistartups-cmyk | Remove backend CI workflow
+939e0bd | 2026-07-08 | ayushmaitistartups-cmyk | Align config defaults with production env
+5077d5d | 2026-07-07 | samiul | fixed readme ci error
+7b1fb94 | 2026-07-07 | samiul | added docs
+db470f6 | 2026-07-06 | ayushmaitistartups-cmyk | Brain optimization pass: verifier ON, MCQ option-match, eval harness, CI
+a5533e5 | 2026-07-04 | samiul | added memory leak protection and cpu crash Iteration 1 done
+0896f7c | 2026-07-03 | samiul | ux ui fixed of tft graph
+80f04b6 | 2026-07-03 | samiul | fixed graph
+9f00682 | 2026-07-03 | samiul | added rdkit in req
+7250e51 | 2026-07-03 | samiul | bug fixes
+5dcb235 | 2026-07-02 | samiul | fixed graph
+4f89153 | 2026-07-02 | samiul | added CHEM RDKIT + CHANGE THE UX + FRONTEND optimzations
+9cf98ff | 2026-07-02 | samiul | added chemistry equation
+1ed9d99 | 2026-07-01 | samiul | fixed previous bugs and updated
+4d79344 | 2026-07-01 | ayushmaitistartups-cmyk | Add code-enforced output validator, guardrails, and math verifier
+910303d | 2026-07-01 | samiul | added OTA
+3813d1e | 2026-06-28 | samiul | added the aggregated decomposition
+95b6123 | 2026-06-28 | samiul | added todo
+57e76f1 | 2026-06-28 | samiul | updated the db
+4a4af29 | 2026-06-28 | shashi-3000 | analysis related updates
+47c2a9e | 2026-06-26 | samiul | added GRAPHS end to end
+a5c7ac2 | 2026-06-25 | samiul | added new firmware upgrades with backward compaitibility
+09ad85f | 2026-06-25 | samiul | added TTS fix
+2e1542b | 2026-06-24 | samiul | TTS Cartesia Stream Optimized and chemistry latext bug fixes
+8db448f | 2026-06-22 | ayushmaitistartups-cmyk | Add check-verdict guard + lower frustration nudge threshold to 2
+ac0e726 | 2026-06-19 | samiul | fixed the requirements
+60f9237 | 2026-06-19 | samiul | Merge branch 'backend' of https://github.com/ayushmaitistartups-cmyk/Smart-Tutor-Lamp into backend
+667052a | 2026-06-19 | samiul | added cartersia
+dc9a936 | 2026-06-19 | ayushmaitistartups-cmyk | Objective questions: direct verdict instead of a Socratic nudge
+bd03851 | 2026-06-19 | samiul | turned on the flags
+8014385 | 2026-06-19 | shashi-3000 | reasoning and tts related updates
+74c3e2f | 2026-06-18 | ayushmaitistartups-cmyk | Fix tutor nudge/verdict issues: open-start, recheck loop, MCQ option (+ H1/H2)
+b235d4e | 2026-06-18 | ayushmaitistartups-cmyk | Confirm correct answers on recheck instead of nudging
+6cc7423 | 2026-06-18 | ayushmaitistartups-cmyk | Fix nudges starting mid-solution on open-ended queries
+f831ccb | 2026-06-18 | samiul | added claude fix
+c44f5cb | 2026-06-18 | ayushmaitistartups-cmyk | Fix nudges starting mid-solution on open-ended queries
+027013c | 2026-06-17 | samiul | TTS leads + focus mode
+1ca7dcf | 2026-06-16 | samiul | TFT error verbose and bug fix
+eecd87a | 2026-06-16 | samiul | bugs fixses
+466fced | 2026-06-16 | samiul | fixed prompt
+00d20d6 | 2026-06-16 | samiul | added STREAM
+920e0e3 | 2026-06-16 | samiul | upgraded Aiohttp
+fad55b5 | 2026-06-16 | samiul | CHUNK MODE ADDED
+e17e0dc | 2026-06-16 | samiul | added temp fix
+467d2a5 | 2026-06-16 | shashi-3000 | Added Claude STT
+dae5bb9 | 2026-06-15 | samiul | fixed broken json of tier 2 thinking
+afeac3a | 2026-06-15 | samiul | added gemini fixes
+cbc2920 | 2026-06-15 | samiul | added claude prompt guide
+a68f9b0 | 2026-06-15 | samiul | 503 fix
+9f90c1d | 2026-06-14 | samiul | fixed history bleed
+af0587e | 2026-06-14 | samiul | added false alarm gaurd
+fa73195 | 2026-06-13 | samiul | gemini flash 3 wired
+0e3e481 | 2026-06-13 | samiul | fixed doubts and other bugs
+f033ea2 | 2026-06-13 | samiul | Follow up fixes
+4322c20 | 2026-06-13 | samiul | FOCUS + NUDGE + FOLLOW up
+2d63ee2 | 2026-06-12 | samiul | Nudge + FOCUS + Escalation
+456d78a | 2026-06-12 | shashi-3000 | Updated Screen display outputs
+4fdb6de | 2026-06-12 | shashi-3000 | Added Bound Box and Updated supabase
+1f79f60 | 2026-06-12 | shashi-3000 | Turns Updated and other issues resolved
+93bb729 | 2026-06-12 | samiul | added frontend error log
+17837d6 | 2026-06-12 | samiul | added arch.md
+c381255 | 2026-06-12 | samiul | fixed the bugs
+b193321 | 2026-06-12 | samiul | Changes the system prompt arch
+76c4257 | 2026-06-11 | samiul | bug fix
+9195645 | 2026-06-11 | samiul | bug fix
+2632caa | 2026-06-10 | samiul | fixed bug
+c89f20f | 2026-06-10 | samiul | fixed bugs
+5e4f5cb | 2026-06-10 | samiul | added ADPCM and bug fixes
+0c4bdc2 | 2026-06-10 | samiul | Added Opus and ADPCM coded
+efaca49 | 2026-06-10 | samiul | fixed unmirror
+67ac4e9 | 2026-06-10 | samiul | bu fix 2
+1eb928f | 2026-06-10 | samiul | Fixed bugs and added enhancements
+cd70a9c | 2026-06-09 | samiul | Fixed the tts and DBMS bugs
+cf28136 | 2026-06-08 | samiul | Added Pointing and INFO for latex latency
+dc166bf | 2026-06-08 | ayushmaitistartups-cmyk | Remove graph_renderer.py — graph rendering feature dropped
+5664677 | 2026-06-08 | ayushmaitistartups-cmyk | Reapply web prompt changes lost in Samiul integration pull
+10a342d | 2026-06-08 | samiul | fixed the Redis
+6a7c293 | 2026-06-08 | samiul | Fixed Memory issue
+6b16c38 | 2026-06-08 | samiul | Fixed the whole integration, removed the graphs, fixed the camera iamge pipeline
+7154406 | 2026-06-08 | ayushmaitistartups-cmyk | Add TFT graph rendering + escalation pre-router; align lamp prompts
+8418c76 | 2026-06-07 | ayushmaitistartups-cmyk | Refine query_type templates, voice caps, profile and hint rules
+285fd2d | 2026-06-07 | samiul | Fixed image processing and gemini Network retry
+75b96f8 | 2026-06-07 | shashi-3000 | Updates Turns and other fixes
+b46cefa | 2026-06-07 | samiul | chore: update gitignore and untrack sensitive files
+f55399e | 2026-06-06 | samiul | Fixed TTS bug
+77212ae | 2026-06-06 | samiul | added tts and latex bug fixed
+90477e4 | 2026-06-06 | ayushmaitistartups-cmyk | Restructure web simulator prompt around query_type + hard voice cap
+b376cf7 | 2026-06-05 | samiul | push small fixes
+6b093ac | 2026-06-05 | samiul | added low TTS
+73c8499 | 2026-06-04 | shashi-3000 | Added multi llm features
+b67e3e9 | 2026-06-04 | samiul | bug fixes from firmware side and storing iamge locally from esp32 for dev purpose
+3249c35 | 2026-06-03 | shashi-3000 | Run.md updates
+8b02271 | 2026-06-03 | shashi-3000 | Admin data fetch Updates
+53138d8 | 2026-06-02 | shashi-3000 | supabase updates
+017ca24 | 2026-06-02 | shashi-3000 | fixed bugs
+5a82708 | 2026-06-02 | shashi-3000 | Merge branch 'backend' of https://github.com/ayushmaitistartups-cmyk/Smart-Tutor-Lamp into backend
+45440c6 | 2026-06-02 | shashi-3000 | Admin,DB and consistency related updates
+224be7f | 2026-06-02 | ayushmaitistartups-cmyk | Make web tutor voice length adaptive + document prompt sections
+25e3ad2 | 2026-05-31 | ayushmaitistartups-cmyk | Revert tier-3 escalation on the lamp (keep it web-only)
+2584767 | 2026-05-31 | ayushmaitistartups-cmyk | Crisp web voice output: cap speech + explain-properly trigger
+96221c1 | 2026-05-31 | ayushmaitistartups-cmyk | Enhance web /simulate images before LLM (helps small handwriting)
+61ac092 | 2026-05-31 | ayushmaitistartups-cmyk | Fix escalation_path column type to match live schema (text[] not jsonb)
+cb128eb | 2026-05-31 | ayushmaitistartups-cmyk | Add tier-3 (Gemini Pro) escalation + smart-skip routing
+9d242b4 | 2026-05-30 | samiul | Added Redis and multi-image system
+faa480d | 2026-05-30 | samiul | Bug fixes
+5355018 | 2026-05-30 | samiul | Clerk OAuth Fix
+4754be0 | 2026-05-29 | shashi-3000 | Added clerk
+f12d9fb | 2026-05-29 | samiul | added full session and db with frotnend
+21fac62 | 2026-05-29 | samiul | Added frontend backend connection
+7d894d5 | 2026-05-29 | samiul | major fixes
+4b012c7 | 2026-05-29 | samiul | DB added
+e71b78a | 2026-05-28 | samiul | Added Redis and Auth with esp to backend to frontend
+7f5a737 | 2026-05-28 | samiul | Added and refined DBMS doc
+c7dc2ce | 2026-05-27 | samiul | Added Latest Session memory Guide
+ed25ac8 | 2026-05-27 | samiul | Added TTS guide and Layer 5 and 6 DONE!
+43d54be | 2026-05-26 | samiul | Added escalation intial with supabase doc
+c3531d0 | 2026-05-26 | samiul | Added guide for DB
+c19e3b0 | 2026-05-26 | samiul | Layer 1,2,3,4 DONE!
+da4bd6a | 2026-05-26 | shashi-3000 | LAYER 1 TO LAYER 4
+4f7a77d | 2026-05-26 | samiul | Layer 3 and layer 4 done
+bc4ba83 | 2026-05-26 | samiul | Added temp files

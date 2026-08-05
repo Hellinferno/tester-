@@ -1,0 +1,59 @@
+2a09869 | 2026-07-11 | ayushmaitistartups-cmyk | Admin Analytics: remove Lamp column from the Questions table
+54f330c | 2026-07-11 | ayushmaitistartups-cmyk | Admin Analytics: show question Level + escalation in the Questions table
+365862b | 2026-07-11 | ayushmaitistartups-cmyk | Admin Analytics: remove Graph column from the Questions table
+5b1ef69 | 2026-07-11 | ayushmaitistartups-cmyk | Admin Analytics: replace latency chart with tier Escalation breakdown
+87be573 | 2026-07-11 | ayushmaitistartups-cmyk | Analytics stages: accurate step grouping (parallel + escalation)
+ec5b6cd | 2026-07-11 | ayushmaitistartups-cmyk | Analytics table: lamp-only + swap Status column for Reason
+372e56e | 2026-07-11 | ayushmaitistartups-cmyk | Analytics: number stages as a step sequence (pipeline order, 1..N)
+68fefa3 | 2026-07-11 | ayushmaitistartups-cmyk | Analytics: show averages only (hide p95 in stage rows, tiles, legend)
+b8e84b1 | 2026-07-11 | ayushmaitistartups-cmyk | Analytics table: show failed/cancelled turns with a Status column
+db12929 | 2026-07-10 | ayushmaitistartups-cmyk | Analytics: add Graph-render column per question
+e2b441e | 2026-07-10 | ayushmaitistartups-cmyk | Analytics questions: explain what a dash (—) means
+415d8c5 | 2026-07-10 | ayushmaitistartups-cmyk | Analytics tab: raise text contrast (faint -> muted, key numbers bright)
+90ca75f | 2026-07-10 | ayushmaitistartups-cmyk | Analytics tab: show the window + sample counts on every card
+79c103c | 2026-07-10 | ayushmaitistartups-cmyk | Analytics tab: add Equation-render + Voice (TTS) columns per question
+e7b70ec | 2026-07-10 | ayushmaitistartups-cmyk | chore: trigger Vercel deploy of Analytics tab under account owner
+b91a229 | 2026-07-09 | Hellinferno | Add admin Analytics tab (generation + total latency)
+ef07d7f | 2026-07-02 | ayushmaitistartups-cmyk | optimizations
+0ad46f7 | 2026-07-01 | ayushmaitistartups-cmyk | added OTA
+841b71c | 2026-06-28 | ayushmaitistartups-cmyk | added the aggregated
+1bd9723 | 2026-06-28 | ayushmaitistartups-cmyk | added analytics
+283da32 | 2026-06-28 | shashi-3000 | few analysis related updates
+5ac12b8 | 2026-06-16 | ayushmaitistartups-cmyk | for the deployment
+f676e92 | 2026-06-16 | shashi-3000 | Added claude stt related updates
+9c93242 | 2026-06-13 | ayushmaitistartups-cmyk | added retry info
+d3b66a4 | 2026-06-13 | ayushmaitistartups-cmyk | bug fixed
+ea696b3 | 2026-06-12 | ayushmaitistartups-cmyk | for the deployment
+0b93f95 | 2026-06-12 | shashi-3000 | Added Bound Box and Updated Supabase
+f0556f3 | 2026-06-12 | ayushmaitistartups-cmyk | for deployment
+5c8a4ba | 2026-06-12 | shashi-3000 | Tunrs Updated
+9002e68 | 2026-06-12 | ayushmaitistartups-cmyk | added error log screen
+85ada6c | 2026-06-12 | ayushmaitistartups-cmyk | added multi LLM support
+748a334 | 2026-06-11 | ayushmaitistartups-cmyk | fixed Latex
+ca7251f | 2026-06-11 | ayushmaitistartups-cmyk | bug fix
+e4fa516 | 2026-06-10 | ayushmaitistartups-cmyk | Big fixed
+4a19acf | 2026-06-07 | ayushmaitistartups-cmyk | For deployment
+8b2e21a | 2026-06-07 | shashi-3000 | Updated Turns and other fixes
+544da14 | 2026-06-06 | shashi-3000 | Updates
+8f0973f | 2026-06-06 | ayushmaitistartups-cmyk | for deployment
+1db7e75 | 2026-06-04 | shashi-3000 | Added multiple LLM features
+3d29f76 | 2026-06-03 | shashi-3000 | Run.md updates
+450ab0d | 2026-06-02 | ayushmaitistartups-cmyk | for deployment
+1311e27 | 2026-06-02 | shashi-3000 | time mismtach updates
+28a2d88 | 2026-06-02 | ayushmaitistartups-cmyk | Changed the md for deployment
+d0c299b | 2026-06-02 | shashi-3000 | Merge branch 'main' of https://github.com/ayushmaitistartups-cmyk/Smart-Tutor-frontend
+12b8fdf | 2026-06-02 | shashi-3000 | fixed bugs
+e571690 | 2026-06-02 | ayushmaitistartups-cmyk | fixed bugs
+6a1a261 | 2026-06-02 | shashi-3000 | Admin , DB and consistency related updates
+a5cd611 | 2026-05-31 | ayushmaitistartups-cmyk | Hands-free auto multi-capture while holding the mic
+9b1c619 | 2026-05-31 | ayushmaitistartups-cmyk | Portrait camera in simulator (worksheet pages are taller than wide)
+f05e944 | 2026-05-30 | ayushmaitistartups-cmyk | Fixed profile UI
+fe978cc | 2026-05-30 | ayushmaitistartups-cmyk | Fix server-side crash: make AppHeader a client component
+3db01e0 | 2026-05-30 | ayushmaitistartups-cmyk | fixed
+b4bc5e4 | 2026-05-30 | samiul | Fixed the profile and added Multi-Image support
+e313709 | 2026-05-30 | samiul | Clerk Bug Fix and Analytics pages
+c6e35d5 | 2026-05-30 | ayushmaitistartups-cmyk | Use rear camera for simulator capture
+df38eca | 2026-05-29 | samiul | Added more onboarding question and fixes
+4320bbb | 2026-05-29 | samiul | added backend frontend connection
+bf70c03 | 2026-05-29 | samiul | Fixes
+ea2805b | 2026-05-28 | samiul | first commit

@@ -1,0 +1,484 @@
+commit 2a09869d231ab489d0cfbb15ecec5912833c89cd
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Admin Analytics: remove Lamp column from the Questions table
+    
+    All rows are the same device in practice; drop the Lamp/device column to
+    declutter. Colspan 10->9.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 54f330cc0d2b47bef02493233a51ef8ce73341ee
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Admin Analytics: show question Level + escalation in the Questions table
+    
+    - NEW "Level" column — the model's difficulty tag (easy/medium/hard), colour-coded.
+    - Tier / model column now shows escalation: "↑ esc" (amber) when the turn escalated
+      up into that tier, "→ direct" when the pre-router started it there directly.
+    - Legend updated. Colspan 9 -> 10.
+    
+    Verified: tsc --noEmit clean; next build ok; live-data check confirms difficulty +
+    escalated populate and the ↑/→ split is correct.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 365862b6964ccb0b85efca52431e8862e1d1d36f
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Admin Analytics: remove Graph column from the Questions table
+    
+    Drops the near-always-empty Graph (plot-render) column from the per-question
+    table; graph render time still lives in the trace, just no longer a column.
+    Colspan 10->9, header + legend updated.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 5b1ef699e910b93ed9ec1ffaaf44d7314cc546a3
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Admin Analytics: replace latency chart with tier Escalation breakdown
+    
+    - Remove the "Latency trend" line chart (was showing "Invalid Date" — the axis
+      reparsed backend-preformatted labels as dates).
+    - NEW Escalation breakdown card in its place: the tier funnel from
+      /analytics/summary — T1 resolved, T2 escalated-vs-direct, T3 escalated-vs-direct,
+      each with count, avg time in that tier, and share (AdminEscalationBreakdown).
+    - Tier/model column now shows the real answering tier (backend now reads
+      final_tier from the trace, not the always-1 turns.final_tier) — escalated
+      questions no longer all read T1; tier is colour-coded T1/T2/T3.
+    - Reason column shows the specific short (<=10-word) failure reason with a full
+      tooltip, wrapping instead of a truncated pill.
+    
+    Verified: tsc --noEmit clean; next build succeeds (14/14 pages, /admin route);
+    backend live-DB checks confirm the tier consistency this UI relies on.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 87be573d5a546274e17180f7f65467e529c6da42
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics stages: accurate step grouping (parallel + escalation)
+    
+    Number stages by pipeline STEP, not 1..N: image+STT share step 2 (parallel),
+    the LLM tiers share step 4 (escalation, only if needed), voice/equation/graph
+    share step 5 (parallel). Step-start rows show the number + a parallel/escalates
+    tag; siblings show a ∥ / ↳ marker. Legend updated to explain the markers.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit ec5b6cd4046f9864e8da1421b11521a92c52754b
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics table: lamp-only + swap Status column for Reason
+    
+    Remove the Status column; add a Reason column (rose pill) showing the 1-2 word
+    failure reason for failed/cancelled turns, — for ok. Note lamp-only in the tab
+    description + legend. Types gain `reason`.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 372e56e8a7963cf63347bf89b2b4740fa2c531e2
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics: number stages as a step sequence (pipeline order, 1..N)
+    
+    Add a step-number badge + vertical connector to the per-stage card so the
+    stages read as an ordered pipeline (step 1 -> last).
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 68fefa30dfc1cab6fb8e3305790510d9e5eba967
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics: show averages only (hide p95 in stage rows, tiles, legend)
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit b8e84b18386f9a88cd7cad9279dad76c4e08e31d
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics table: show failed/cancelled turns with a Status column
+    
+    Add a Status column (rose pill + subtle row tint for non-ok turns), key rows on
+    the stable trace_id, and note in the legend that failures are included. Types
+    gain trace_id/status; turn_id is now nullable.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit db129290ea5ab235e885be7bb268ba5035120192
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Analytics: add Graph-render column per question
+    
+    Split screen render into Equation + Graph: the questions table now shows each
+    turn's graph render time (graph_ms) next to equation render, and the stage
+    breakdown gains a "Graph render" bar. Nulls render as "—" (text-only turns).
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit e2b441ea6137fe32a85aa758d403f8719bbccd53
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Analytics questions: explain what a dash (—) means
+    
+    Add a legend clarifying Generation/Equation/Voice and that '—' = the turn
+    didn't run that stage (e.g. graph questions render no equation / no voice),
+    so empty cells don't read as broken.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 415d8c543dec9100ea308fbc271da8cde9c5543e
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Analytics tab: raise text contrast (faint -> muted, key numbers bright)
+    
+    The stage-card legend/values, tile subtext, and table labels were too dim to
+    read (--faint #5c5c72). Bumped to --muted #9a9ab0, with avg values in full
+    --paper so the numbers stand out.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 90ca75f21ac9dbcaf66b8c5d9805f917bc7f9660
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Analytics tab: show the window + sample counts on every card
+    
+    Each card now states which range it covers (Today / Yesterday / Last 7 days /
+    Last 30 days). Stage rows show 'X turns' instead of cryptic 'n X'; headline avg
+    tiles show 'over N questions'; trend + questions headers carry the range too.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 79c103c50ebdd2c8fe79db998566cc48775b7310
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Analytics tab: add Equation-render + Voice (TTS) columns per question
+    
+    The individual questions table now shows each turn's equation-render (latex_ms)
+    and voice/TTS (tts_ms) time alongside generation and total. Nulls render as "—".
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit e7b70ec00ce640d2138220daa3e92af715326388
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    chore: trigger Vercel deploy of Analytics tab under account owner
+    
+    The Analytics-tab commit (b91a229) was authored by a non-owner git identity,
+    which Vercel Hobby blocks. This owner-authored commit re-triggers the deploy
+    with the same tree so the Analytics tab ships. No code change.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit b91a229c2fe4106270c6ae096f7ad3df6ae1646f
+Author: Hellinferno <ravi832006ravi@gmail.com>
+Date:   2026-07-09
+
+    Add admin Analytics tab (generation + total latency)
+    
+    New "Analytics" tab in the admin console answering "how long does output
+    generation take?" — per individual question AND in aggregate, over a
+    today / yesterday / last-7-days / last-30-days range selector.
+    
+    - lib/admin.ts: AnalyticsRange type + AdminAnalytics{Summary,Questions,
+      Timeseries} interfaces + useAnalytics{Summary,Questions,Timeseries} hooks
+      (mirrors the useAdminPerformance pattern, 60s refetch).
+    - AdminView.tsx: AnalyticsTab component — range pills, co-headline tiles
+      (avg generation + avg total, each with p95), a generation/total trend
+      chart (AreaTimeline), per-stage avg+p95 bars, and a per-question table
+      with slow-row highlighting. Registered in TabKey/TABS/render switch.
+    
+    Backend endpoints: GET /api/frontend/admin/analytics/{summary,questions,timeseries}.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit ef07d7f15ffa590d14c5cde34e8b3dec2d6f38bf
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-02
+
+    optimizations
+
+commit 0ad46f765f42c02e6a0f2e5be92751fa5a41586c
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-01
+
+    added OTA
+
+commit 841b71c05d87996d0f1f556e8f024ec18740ec3a
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-28
+
+    added the aggregated
+
+commit 1bd9723564cc777ed4b20d2beaf3fd01893004f5
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-28
+
+    added analytics
+
+commit 283da32a615d266aee98e639598f6c60c7df5f15
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-28
+
+    few analysis related updates
+
+commit 5ac12b82921d7ae58d75dfc1e4e361a31fb0af7e
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-16
+
+    for the deployment
+
+commit f676e929b445524aa91e377a2cac02a9390d9c48
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-16
+
+    Added claude stt related updates
+
+commit 9c932424b8c3ef4e92f6c1081f755a60d9f3d849
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-13
+
+    added retry info
+
+commit d3b66a46907a0dae969fe32a7e894d3879710f20
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-13
+
+    bug fixed
+
+commit ea696b3fed1c5275636298483cc1728d017ae550
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-12
+
+    for the deployment
+
+commit 0b93f954adf01f43578ef364a82d15230fdee306
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-12
+
+    Added Bound Box and Updated Supabase
+
+commit f0556f34dadb76532b7d066cfc580519ec445b5e
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-12
+
+    for deployment
+
+commit 5c8a4ba13abd03b860f440cbafa0664ad7ddd731
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-12
+
+    Tunrs Updated
+
+commit 9002e68fb362669b4d69c0f90f53075d0a4ba923
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-12
+
+    added error log screen
+
+commit 85ada6c0e498da3553b8ae8f597d2c8efdc82efd
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-12
+
+    added multi LLM support
+
+commit 748a33416ec829df67ad71e80feaa7cb90a8a026
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-11
+
+    fixed Latex
+
+commit ca7251f985b1910808278369ca3766275a1e79d7
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-11
+
+    bug fix
+
+commit e4fa516df8c45fd23d55aba39c9221cd19daae1b
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-10
+
+    Big fixed
+
+commit 4a19acfdea2bb56820cb8538379c71809e1a4430
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-07
+
+    For deployment
+
+commit 8b2e21adec545a2f5d5ff0cd6c5df6d7fc689e69
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-07
+
+    Updated Turns and other fixes
+
+commit 544da140d8834ddf69a0da700b4731058eb1bc8a
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-06
+
+    Updates
+
+commit 8f0973fc173286c61d5272b48620e4a4999ccc89
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-06
+
+    for deployment
+
+commit 1db7e752e2fd049ea6e0b2822921eaddfec5bcc5
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-04
+
+    Added multiple LLM features
+
+commit 3d29f76f87af0bdd8ebd132d21981618c9395ecc
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-03
+
+    Run.md updates
+
+commit 450ab0d4cb9af116116b5681aa01443e3573068c
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-02
+
+    for deployment
+
+commit 1311e27c37315322672aead50e824047d6eac79f
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    time mismtach updates
+
+commit 28a2d88d5c53c72c4fdc8e2cb8d02315e914ddc8
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-02
+
+    Changed the md for deployment
+
+commit d0c299b58db0d5e3cf74b36cf13951868b8c2e15
+Merge: 12b8fdf e571690
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    Merge branch 'main' of https://github.com/ayushmaitistartups-cmyk/Smart-Tutor-frontend
+
+commit 12b8fdfaf5d88e494850e1d4637242383c2a7f7b
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    fixed bugs
+
+commit e5716902e2e276a377aa6441f16f5ae6b9dddf79
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-02
+
+    fixed bugs
+
+commit 6a1a261db69d8e566db06f8a898a3a94e6987814
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    Admin , DB and consistency related updates
+
+commit a5cd611717a8a2bcf6521169381200e654bddc77
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Hands-free auto multi-capture while holding the mic
+    
+    While the mic is held, snap a frame every ~1.4s and keep it only if it's a visibly-different, non-blurry page (160px grayscale diff + Laplacian-variance sharpness). Caps at MAX_IMAGES, shows a live N/5 counter, falls back to one final frame if nothing was kept. Manual snap queue still takes precedence. Lets a student flip question + working pages and send them all without tapping the shutter.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 9b1c6191052da58b9c4356a4a4fc4995f0ab2c9d
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Portrait camera in simulator (worksheet pages are taller than wide)
+    
+    Flip getUserMedia constraints to portrait (720x1280) and the preview box to aspect-[3/4] so a held page fits the frame. ideal constraints keep landscape-only webcams working.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit f05e9441f4be7d78ed0ddd6be52157b99f510e28
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-30
+
+    Fixed profile UI
+
+commit fe978ccbb3d2df19601d8f72627c7e8abf07a225
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-30
+
+    Fix server-side crash: make AppHeader a client component
+    
+    AppHeader rendered UserButton.MenuItems/Link/Action (Clerk client-only sub-components) from a Server Component, causing a React Client Manifest error that 500d /dashboard and /analytics. Adding 'use client' moves the header into the client boundary where those components resolve.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 3db01e0d090b9174ab931e34e5f36c5851e8f831
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-30
+
+    fixed
+
+commit b4bc5e400b123d8100926b6f6c5f1b71335da1ed
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-30
+
+    Fixed the profile and added Multi-Image support
+
+commit e3137090a7d35b3d7d30817a22edf5e375e5358e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-30
+
+    Clerk Bug Fix and Analytics pages
+
+commit c6e35d5d75f651bafc60d8a03bebf2de53e2a8b5
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-30
+
+    Use rear camera for simulator capture
+    
+    Simulator capture hardcoded facingMode user, forcing the front camera on mobile. Switch to ideal environment so phones open the rear camera while single-camera laptops fall back gracefully.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit df38ecaf4e2e9a5f1b1e69bfb2ee48f178f8569c
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    Added more onboarding question and fixes
+
+commit 4320bbb718d45fd9d6b32e1c5a57c5f30073a1f4
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    added backend frontend connection
+
+commit bf70c0327e652b9e43d7793a77209789a73022ee
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    Fixes
+
+commit ea2805ba5b6a21c8d08eb7c68b81d61929a337ea
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-28
+
+    first commit

@@ -1,0 +1,13 @@
+=== FIRMWARE (Smart-Tutor-Lamp @firmware) ===
+    21	samiul <samiulseikh1221@gmail.com>
+
+=== BACKEND (Smart-Tutor-Lamp @backend) ===
+    84	samiul <samiulseikh1221@gmail.com>
+    36	ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+    16	shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+
+=== FRONTEND (Smart-Tutor-frontend @main) ===
+    40	ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+    12	shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+     6	samiul <samiulseikh1221@gmail.com>
+     1	Hellinferno <ravi832006ravi@gmail.com>

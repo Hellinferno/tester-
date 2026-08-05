@@ -1,0 +1,372 @@
+commit c699e72bab70d3047870adf388e18f0855334218
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-03
+
+    FIRST ITERATION COMPLETE
+
+ tutor_lamp/NAVIGATION.md                           |    202 +
+ tutor_lamp/TFT_UX_FINDINGS.md                      |    145 +
+ tutor_lamp/backend_config.h                        |      4 +-
+ .../build/esp32.esp32.esp32s3/tutor_lamp.ino.bin   |    Bin 0 -> 1514240 bytes
+ .../tutor_lamp.ino.bootloader.bin                  |    Bin 0 -> 20224 bytes
+ .../build/esp32.esp32.esp32s3/tutor_lamp.ino.elf   |    Bin 0 -> 33214276 bytes
+ .../build/esp32.esp32.esp32s3/tutor_lamp.ino.map   | 197559 ++++++++++++++++++
+ .../esp32.esp32.esp32s3/tutor_lamp.ino.merged.bin  |    Bin 0 -> 16777216 bytes
+ .../tutor_lamp.ino.partitions.bin                  |    Bin 0 -> 3072 bytes
+ tutor_lamp/buttons.cpp                             |      3 +-
+ tutor_lamp/buttons.h                               |      3 +-
+ tutor_lamp/net_ws.h                                |      2 +
+ tutor_lamp/ota.h                                   |      2 +-
+ tutor_lamp/tft_ui.cpp                              |    378 +-
+ tutor_lamp/tft_ui.h                                |     24 +-
+ tutor_lamp/tutor_lamp.ino                          |     56 +-
+ 16 files changed, 198355 insertions(+), 23 deletions(-)
+
+commit e1de15afe8b0e1f5fe72422f21ea3340ad69c475
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-02
+
+    added ota and chem and its before ux change
+
+ tutor_lamp/display_config.h |  65 ++++++
+ tutor_lamp/net_ws.h         |   1 +
+ tutor_lamp/ota.cpp          | 150 ++++++++++++++
+ tutor_lamp/ota.h            |  38 ++++
+ tutor_lamp/text_entry.cpp   |  68 +++---
+ tutor_lamp/tft_settings.cpp |  59 +++---
+ tutor_lamp/tft_ui.cpp       | 489 +++++++++++++++++++++++++++-----------------
+ tutor_lamp/tft_ui.h         |  20 +-
+ tutor_lamp/tutor_lamp.ino   |  34 +++
+ 9 files changed, 676 insertions(+), 248 deletions(-)
+
+commit aa2143c5e9516fd72d68ae6994346aed9d41e727
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-29
+
+    added Graphs and other optimization of compression
+
+ tutor_lamp/backend_config.h |  20 +-
+ tutor_lamp/buttons.cpp      |  59 ++--
+ tutor_lamp/buttons.h        |   3 +
+ tutor_lamp/net_ws.h         |   4 +
+ tutor_lamp/tft_ui.cpp       | 250 +++++++++++++++-
+ tutor_lamp/tft_ui.h         |  36 +++
+ tutor_lamp/tutor_lamp.ino   | 687 ++++++++++++++++++++++++++++----------------
+ 7 files changed, 775 insertions(+), 284 deletions(-)
+
+commit 7408aa5a0a1987d717d7ecf700d297b3754f52fe
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-12
+
+    fixed bugs
+
+ tutor_lamp/backend_config.h |  4 +++-
+ tutor_lamp/net_ws.cpp       | 24 +++++++++++++++++++++++-
+ tutor_lamp/tft_ui.cpp       |  2 +-
+ tutor_lamp/tutor_lamp.ino   |  8 ++++++++
+ 4 files changed, 35 insertions(+), 3 deletions(-)
+
+commit 8c133250baa46828a23c2a7d08555d886b3bd836
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    Bug fixes and Lates sequential
+
+ tutor_lamp/adpcm_dec.cpp    |  68 ++++++++++-
+ tutor_lamp/adpcm_dec.h      |  12 ++
+ tutor_lamp/backend_config.h |   2 +-
+ tutor_lamp/net_ws.cpp       |  13 ++-
+ tutor_lamp/net_ws.h         |  13 ++-
+ tutor_lamp/spk_i2s.cpp      |  10 +-
+ tutor_lamp/tft_ui.cpp       |  68 +++++++++++
+ tutor_lamp/tft_ui.h         |  22 ++++
+ tutor_lamp/tutor_lamp.ino   | 267 ++++++++++++++++++++++++++++++++++++++++++--
+ 9 files changed, 460 insertions(+), 15 deletions(-)
+
+commit 7db8fccd45643f8d9804849d22937d0cc795da29
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    ADDED ADPCM
+
+ tutor_lamp/adpcm_dec.cpp          |  85 ++++++++++
+ tutor_lamp/adpcm_dec.h            |  33 ++++
+ tutor_lamp/audio_post_process.cpp |   7 +-
+ tutor_lamp/backend_config.h       |   4 +-
+ tutor_lamp/net_ws.cpp             | 167 +++++++++++++++++-
+ tutor_lamp/net_ws.h               |  29 ++++
+ tutor_lamp/spk_i2s.cpp            |  71 +++++++-
+ tutor_lamp/tft_ui.cpp             | 173 ++++++++++++-------
+ tutor_lamp/tft_ui.h               |   8 +
+ tutor_lamp/tutor_lamp.ino         | 345 +++++++++++++++++++++++++++++++-------
+ tutor_lamp/vad_stage.cpp          |  20 ++-
+ tutor_lamp/vad_stage.h            |  24 ++-
+ 12 files changed, 838 insertions(+), 128 deletions(-)
+
+commit f8c53a627f8368eb19e231d2c23ea278650df98b
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-08
+
+    Fixed bugs and UI enhancement
+
+ tutor_lamp/backend_config.h |   2 +-
+ tutor_lamp/net_ws.cpp       |  11 ++
+ tutor_lamp/net_ws.h         |   6 +
+ tutor_lamp/spk_i2s.cpp      |  42 +++++--
+ tutor_lamp/tft_ui.cpp       | 262 ++++++++++++++++++++++++++++++++++++++------
+ tutor_lamp/tft_ui.h         |   2 +-
+ tutor_lamp/tutor_lamp.ino   |  10 ++
+ 7 files changed, 289 insertions(+), 46 deletions(-)
+
+commit 7092babbc59991a6d408357a41fa1f8f195bc00e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-07
+
+    Added push to talk and bug fixes
+
+ tutor_lamp/backend_config.h |   2 +-
+ tutor_lamp/buttons.cpp      |   3 +
+ tutor_lamp/buttons.h        |   7 ++
+ tutor_lamp/tft_ui.cpp       |  90 +++++++++++++------
+ tutor_lamp/tft_ui.h         |   4 +
+ tutor_lamp/tutor_lamp.ino   | 205 +++++++++++++++++++++++++++++---------------
+ tutor_lamp/vad_stage.h      |  14 ++-
+ 7 files changed, 227 insertions(+), 98 deletions(-)
+
+commit 8bf384b2ac1231378097cd423c8b34af4e57b95e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-07
+
+    tft ui enhanced
+
+ tutor_lamp/backend_config.h   |   5 +-
+ tutor_lamp/camera.cpp         |  11 ++
+ tutor_lamp/camera.h           |   9 ++
+ tutor_lamp/settings_store.cpp |  53 +++++++-
+ tutor_lamp/settings_store.h   |  19 +++
+ tutor_lamp/text_entry.cpp     |  14 +-
+ tutor_lamp/text_entry.h       |   6 +-
+ tutor_lamp/tft_settings.cpp   | 125 +++++++++++++-----
+ tutor_lamp/tft_ui.cpp         | 301 +++++++++++++++++++++++++++++++++---------
+ tutor_lamp/tft_ui.h           |  15 +++
+ tutor_lamp/tutor_lamp.ino     | 130 +++++++++++++++++-
+ tutor_lamp/vad_stage.cpp      |   7 +-
+ tutor_lamp/vad_stage.h        |  12 ++
+ 13 files changed, 595 insertions(+), 112 deletions(-)
+
+commit af16f953a1e7e929a8dc3ade3076d1732d21a370
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-07
+
+    fixed VAD and ui
+
+ tutor_lamp/tft_settings.cpp |  14 +++-
+ tutor_lamp/tft_ui.cpp       | 172 ++++++++++++++++++++++++++------------------
+ tutor_lamp/tutor_lamp.ino   |   4 +-
+ tutor_lamp/vad_stage.cpp    |  19 ++++-
+ tutor_lamp/vad_stage.h      |  17 +++++
+ 5 files changed, 148 insertions(+), 78 deletions(-)
+
+commit 713c6b06cf6e4549432755a272c5970a81fb960b
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-07
+
+    fix tts and i2s speaker and mic
+
+ tutor_lamp/backend_config.h |  3 ++-
+ tutor_lamp/spk_i2s.cpp      |  7 ++++++-
+ tutor_lamp/wake_word.cpp    | 15 +++++++++++++++
+ tutor_lamp/wake_word.h      | 11 +++++++++++
+ 4 files changed, 34 insertions(+), 2 deletions(-)
+
+commit e1573d50441e6d32b2b379f321b2533a538f2f65
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-05
+
+    fixed auth and flow with the backend
+
+ tutor_lamp/backend_config.h |  55 ++++----
+ tutor_lamp/buttons.cpp      |  16 +--
+ tutor_lamp/buttons.h        |  11 +-
+ tutor_lamp/net_ws.cpp       | 324 ++++++++++++++++++++++++++++++++++++++++----
+ tutor_lamp/spk_i2s.cpp      |  17 +++
+ tutor_lamp/tutor_lamp.ino   |  95 ++++++++++++-
+ 6 files changed, 450 insertions(+), 68 deletions(-)
+
+commit 080d6be6c823165524038436cfaff63b0f2a4933
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-04
+
+    added setting page and wifi and tft bug fixes
+
+ tutor_lamp/backend_config.h   | 109 ++++++----
+ tutor_lamp/buttons.cpp        |  31 ++-
+ tutor_lamp/buttons.h          |  22 +-
+ tutor_lamp/provisioning.cpp   |   7 +
+ tutor_lamp/settings_store.cpp | 167 +++++++++++++++
+ tutor_lamp/settings_store.h   |  75 +++++++
+ tutor_lamp/spk_i2s.cpp        |  39 +++-
+ tutor_lamp/spk_i2s.h          |   8 +
+ tutor_lamp/text_entry.cpp     | 360 ++++++++++++++++++++++++++++++++
+ tutor_lamp/text_entry.h       |  93 +++++++++
+ tutor_lamp/tft_settings.cpp   | 471 ++++++++++++++++++++++++++++++++++++++++++
+ tutor_lamp/tft_settings.h     |  58 ++++++
+ tutor_lamp/tft_ui.cpp         |  74 ++++++-
+ tutor_lamp/tft_ui.h           |  34 +++
+ tutor_lamp/tutor_lamp.ino     | 222 ++++++++++++++++++--
+ 15 files changed, 1706 insertions(+), 64 deletions(-)
+
+commit 598839a344f16033934244b06986fde9814cfbe3
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    added context
+
+ BACKEND_DESIGN.md              |  98 ++++++-
+ CLAUDE.md                      | 113 --------
+ HARDWARE_CONTEXT.md            | 612 +++++++++++++++++++++++++++++++++++++++++
+ IMPLEMENTATION_AUTH_PAIRING.md | 133 ++++++++-
+ PROJECT_CONTEXT.md             | 400 ++++++++++++++++++++++++++-
+ 5 files changed, 1229 insertions(+), 127 deletions(-)
+
+commit 79ef4b39c033c1e2b431816fe90cb7179439a251
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    bug fixes
+
+ tutor_lamp/net_ws.cpp     | 31 +++++++++++++++++++++++++------
+ tutor_lamp/tft_ui.cpp     |  5 +++--
+ tutor_lamp/tutor_lamp.ino | 38 ++++++++++++++++----------------------
+ 3 files changed, 44 insertions(+), 30 deletions(-)
+
+commit b822044fd7cc07f77f58912960a5f270c8f1a637
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-28
+
+    cleaned the auth
+
+ tutor_lamp/provisioning.cpp | 139 ++++++++++++++++++++++++++++++--------------
+ tutor_lamp/provisioning.h   |   5 +-
+ tutor_lamp/tutor_lamp.ino   |   4 +-
+ 3 files changed, 101 insertions(+), 47 deletions(-)
+
+commit 0960476c0f16278317e13a8f1e01af850ff1e35b
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-27
+
+    Fixes
+
+ tutor_lamp/backend_config.h |  53 +++++++++++++++++++
+ tutor_lamp/net_ws.cpp       |  49 ++++++++++++++++-
+ tutor_lamp/net_ws.h         |  32 ++++++++++--
+ tutor_lamp/provisioning.h   |  11 ++--
+ tutor_lamp/tft_ui.cpp       | 124 ++++++++++++++++++++++++++++++++++++++++++--
+ tutor_lamp/tft_ui.h         |  11 ++++
+ tutor_lamp/tutor_lamp.ino   |  73 ++++++++++++++++++++++----
+ 7 files changed, 331 insertions(+), 22 deletions(-)
+
+commit 7d9b37037214d35da7545e404d1e5a9d4e61c1cc
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-26
+
+    added fully working version with dummy backend
+
+ dummy_backend.py          | 463 ++++++++++++++++++++++++++++++++++++++++++++++
+ tutor_lamp/camera.cpp     |  68 ++++++-
+ tutor_lamp/spk_i2s.cpp    |   2 +-
+ tutor_lamp/tft_ui.cpp     | 395 +++++++++++++++++++++++++++++++++++----
+ tutor_lamp/tft_ui.h       |  28 +++
+ tutor_lamp/tutor_lamp.ino | 148 +++++++++------
+ 6 files changed, 1010 insertions(+), 94 deletions(-)
+
+commit ee76d035198c0bd37b955af2ae3b4712e678fdf0
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-25
+
+    Fixed
+
+ tutor_lamp/board_config.h |  34 ++++
+ tutor_lamp/camera.cpp     | 476 +++++++++++++++++++++++++++++++++++++++++++
+ tutor_lamp/camera.h       | 132 ++++++++++++
+ tutor_lamp/camera_pins.h  | 338 ++++++++++++++++++++++++++++++
+ tutor_lamp/mic_i2s.cpp    | 139 ++++++++++++-
+ tutor_lamp/net_ws.cpp     |  64 +++++-
+ tutor_lamp/net_ws.h       |  34 ++--
+ tutor_lamp/spk_i2s.cpp    | 111 ++++++++--
+ tutor_lamp/tft_ui.cpp     | 121 ++++++++---
+ tutor_lamp/tutor_lamp.ino | 510 ++++++++++++++++++++++++++++++++++------------
+ 10 files changed, 1762 insertions(+), 197 deletions(-)
+
+commit 39bc06c120c138eb076a17ca771a0dbf61ed3db9
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-25
+
+    Added Full firmware pipeline
+
+ .gitignore                  |   5 +
+ tutor_lamp/RICqrcode.c      | 872 ++++++++++++++++++++++++++++++++++++++++++
+ tutor_lamp/RICqrcode.h      |  95 +++++
+ tutor_lamp/buttons.cpp      |  62 +++
+ tutor_lamp/buttons.h        |  53 +++
+ tutor_lamp/net_ws.h         |   2 +-
+ tutor_lamp/provisioning.cpp |   8 +-
+ tutor_lamp/provisioning.h   |   2 +-
+ tutor_lamp/spk_i2s.cpp      | 224 +++++++++++
+ tutor_lamp/spk_i2s.h        |  82 ++++
+ tutor_lamp/tft_qr.cpp       |  44 ++-
+ tutor_lamp/tft_ui.cpp       | 913 ++++++++++++++++++++++++++++++++++++++++++++
+ tutor_lamp/tft_ui.h         | 116 ++++++
+ tutor_lamp/tutor_lamp.ino   | 295 +++++++++++---
+ 14 files changed, 2713 insertions(+), 60 deletions(-)
+
+commit ab1313cc1af34698bced6515260fbae7193eeaab
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-25
+
+    Added Firmware
+
+ BACKEND_DESIGN.md                                  |  449 +++++
+ CLAUDE.md                                          |  113 ++
+ ESP32S3_Pinout.png                                 |  Bin 0 -> 214830 bytes
+ IMPLEMENTATION_AUTH_PAIRING.md                     | 2098 ++++++++++++++++++++
+ IMPLEMENTATION_WEBSOCKET.md                        |  684 +++++++
+ PROJECT_CONTEXT.md                                 |  435 ++++
+ .../wake_word_hey_lamp/wake_word_hey_lamp.ino      |  293 +++
+ camera_test/board_config.h                         |   34 +
+ camera_test/camera_pins.h                          |  338 ++++
+ camera_test/camera_server.py                       |  765 +++++++
+ camera_test/camera_test.ino                        |  720 +++++++
+ camera_test/docs/README.md                         |  419 ++++
+ ei_data_collector/ei_data_collector.ino            |   55 +
+ ei_data_collector/mic_EI.txt                       |   77 +
+ mic_recorder/mic_recorder.ino                      |  269 +++
+ push_buttons/push_buttons.ino                      |   36 +
+ tft_latex_client/tft_latex_client.ino              |  183 ++
+ tutor_lamp/agc_stage.cpp                           |   57 +
+ tutor_lamp/agc_stage.h                             |   49 +
+ tutor_lamp/ale_stage.cpp                           |  119 ++
+ tutor_lamp/ale_stage.h                             |   55 +
+ tutor_lamp/audio_post_process.cpp                  |   29 +
+ tutor_lamp/audio_post_process.h                    |   41 +
+ tutor_lamp/image_viewer.cpp                        |  155 ++
+ tutor_lamp/image_viewer.h                          |   73 +
+ tutor_lamp/mic_i2s.cpp                             |  139 ++
+ tutor_lamp/mic_i2s.h                               |   44 +
+ tutor_lamp/net_ws.cpp                              |  208 ++
+ tutor_lamp/net_ws.h                                |   82 +
+ tutor_lamp/ns_stage.cpp                            |   91 +
+ tutor_lamp/ns_stage.h                              |   50 +
+ tutor_lamp/provisioning.cpp                        |  341 ++++
+ tutor_lamp/provisioning.h                          |   92 +
+ tutor_lamp/tft_display.cpp                         |  102 +
+ tutor_lamp/tft_display.h                           |   64 +
+ tutor_lamp/tft_qr.cpp                              |  101 +
+ tutor_lamp/tft_qr.h                                |   36 +
+ tutor_lamp/tutor_lamp.ino                          |  329 +++
+ tutor_lamp/vad_stage.cpp                           |   99 +
+ tutor_lamp/vad_stage.h                             |   59 +
+ tutor_lamp/wake_word.cpp                           |  112 ++
+ tutor_lamp/wake_word.h                             |   45 +
+ wifi_audio_player/wifi_audio_player.ino            |  314 +++
+ 43 files changed, 9854 insertions(+)

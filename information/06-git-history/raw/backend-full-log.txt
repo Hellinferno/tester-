@@ -1,0 +1,1296 @@
+commit 5ea58159ababd04d0f44cc0d4599eef998f297e6
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Admin Analytics: add question Level + per-question escalation to Questions table
+    
+    /analytics/questions now also returns:
+    - difficulty (t.difficulty) — the model's question-level tag (easy/medium/hard;
+      null on failed turns that never persisted a turns row)
+    - escalated (tt.escalated) — whether the turn escalated up into its final_tier
+    
+    Verified read-only on live data: both populate (30d: 23 escalated, 183 with a
+    level); T3 splits correctly into escalated vs pre-router-direct.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 7387ed72f515ed8c958bdccb7b526841710f3b5d
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Admin dashboard: escalation breakdown + fix Tier/model & Reason accuracy
+    
+    Analytics tab rework (backend half):
+    - NEW escalation funnel in /analytics/summary: per-tier counts + avg time for
+      T1-resolved, T2 direct-vs-escalated, T3 direct-vs-escalated
+      (AdminEscalationBreakdown). Derived from which tierN_latency_ms columns ran;
+      scoped to ok lamp turns; every turn lands in exactly one bucket.
+    - FIX Tier/model column: /analytics/questions now reads final_tier from the TRACE
+      (coalesce(tt.final_tier, t.final_tier)), not turns.final_tier. The lamp
+      orchestrator never writes turns.final_tier (stays 1), so escalated turns wrongly
+      showed T1. Live data: tier>1 rows 17 -> 66; T3 breakdown count now == the
+      per-stage widget's T3 count (the reported inconsistency).
+    - Richer Reason: join turn_traces.error_detail + escalation_reason, trimmed to
+      <=10 words (strips exception-class prefix, keeps HTTP status). Orchestrator now
+      persists the provider error string for graceful failures (timeout/bad_json/
+      rate_limited/...) so those get a specific reason, not just "Error".
+    
+    Verified: py_compile; reason-helper + schema unit tests; both SQL statements parse
+    as valid Postgres; read-only live-DB checks all green (buckets exclusive+
+    exhaustive, T3 consistency, tier-fix surfaces escalated questions).
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 9b245cc2964bb4cdd12035dc16291c658407bf8b
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics: bucket today/yesterday + trend by IST, not UTC
+    
+    The DB runs in UTC, so "today" started at 05:30 IST and pulled in the previous
+    evening — 7 of 24 "today" turns were actually the prior IST day. Now today/
+    yesterday use IST (Asia/Kolkata) calendar-day boundaries, and the trend chart
+    buckets by IST hour/day so its labels line up with the questions table's local
+    timestamps. 7d/30d stay rolling windows. Cache keys bumped (istlamp).
+    
+    Verified vs live DB: today 24(UTC) -> 17(IST, single IST day), the 7 leaked
+    turns move to yesterday, trend labels now in IST.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 6adc1d12bb248d0b7dc8ed6412aeefee10275d60
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics: lamp-only + failure Reason (drop web-simulator turns)
+    
+    - All analytics queries now filter source='lamp' (summary gen/total, per-stage
+      breakdown, questions, timeseries) so web-simulator turns are excluded. Cache
+      keys bumped to :lamp so stale mixed data isn't served.
+    - analytics_questions adds a short `reason` field: error_detail is usually empty
+      on failed traces, so the status IS the reason — mapped to a 1-2 word label
+      (Cancelled / Timed out / Retake photo / Bad reply / …).
+    
+    Verified vs live DB: lamp-only counts (stage counts now consistent since the
+    simulator turns that skewed capture vs image vs STT are gone) + reason mapping.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit f2505a0f8d093e8908ac39a5eba6877503481d77
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics questions: include failed/cancelled turns (source turn_traces)
+    
+    The questions table read only `turns` (status='ok'), so failed/cancelled turns
+    — which never persist a `turns` row — were hidden, while the stage bars (from
+    turn_traces) counted them. Rebase analytics_questions on turn_traces LEFT JOIN
+    turns so every turn shows, with a `status` field + a stable `trace_id` row key
+    (turn_id is null on failures). Question text falls back to the whisper
+    transcript, tier/total come from the joined turn when present.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 4b96e6317f0f2fb2e7150657111c95a4bba74e52
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Analytics: rename "Upload from lamp" stage to "Lamp response loading"
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 7fd47cdfbb0dd9b79b16c07f30a4f98d53c04272
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Record equation/graph/voice latency in document-mode dispatch (the lamp's path)
+    
+    The lamp runs TFT_SCROLL_DOC=True → every turn goes through
+    _dispatch_document_mode, which only recorded first_audio_ms. So Equation, Graph
+    and Voice showed blank in the admin analytics even though the earlier fix wired
+    them into _dispatch_synced (never reached — document mode wins the routing).
+    
+    - document.compose() now takes an optional passive `stats` sink and records
+      eq_ms (equation rasterise) + graph_ms (plot->image) — render-only, in the
+      pre-compose thread.
+    - _dispatch_document_mode passes that sink, times the _audio() leg for the REAL
+      voice duration (only when audio streamed), and after the gather stamps
+      trace latex_ms / graph_ms / tts_ms. All passive — dispatch control flow
+      unchanged. config.py left untouched (separate WIP).
+    
+    Verified: byte-compile of both files + a standalone async test of the exact
+    logic (13/13: per-type render set only when that content exists, voice only
+    when it streamed, text-only → only tts).
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 591ca0b8a932ada740ccd9a724c630262898e946
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Fix Gemini "Tutor unavailable": `given` open-dict -> typed list[GivenItem]
+    
+    The math-verifier's `given` field was an untyped dict, which compiles to a
+    JSON schema with `additionalProperties`. The Gemini Developer API rejects that
+    ("additionalProperties is not supported ... in Gemini Developer API mode"), so
+    google-genai raises at request-build time and EVERY lamp turn failed with
+    "Tutor unavailable" whenever MATH_VERIFY_ENABLED=true. The web simulator was
+    unaffected because it uses the simpler SimResponse schema (no `given`).
+    
+    Reproduced on google-genai 2.11.0 (Render's version); the crash exists in every
+    released version 1.20.0-2.11.0, so no version bump can fix it.
+    
+    - `given` is now list[GivenItem] ({name, value}) - a fixed shape the API accepts.
+    - givens_to_dict() normalizes it back to the {name: value} dict the numeric
+      verifier consumes; verifier logic unchanged.
+    - Tolerant coercion converts a legacy {name: value} dict -> the list form and
+      floats each value (back-compat for non-Gemini providers / cached replies);
+      non-numeric givens dropped (the verifier skips them anyway).
+    - Prompt updated to instruct the list format.
+    
+    Keeps MATH_VERIFY_ENABLED=true working. Verified: additionalProperties 1->0,
+    2.11.0 serializes it, verifier agrees w/ correct & catches wrong answer,
+    test_math_verifier.py 21 passed.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 7a8088d74001cb0f155911a5649c057620ab3718
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-11
+
+    Record equation + voice latency in the sync-to-audio dispatch path
+    
+    The lamp runs TFT_SYNC_TO_AUDIO=True (_dispatch_synced), which never recorded
+    latex_ms and only set tts_ms to the whole-gather wall-clock — so Equation and
+    Voice showed blank in the admin analytics for real lamp turns.
+    
+    Add two passive timers (never affect dispatch control flow, all guarded):
+    - _timed_render wraps each equation-render call → latex_ms = render-only CPU
+      (not the paced TFT send), matching the graph_ms semantics.
+    - _timed_audio wraps the _audio() leg → tts_ms = the REAL voice (TTS synth +
+      stream) duration, set only when audio actually streamed (audio_live).
+    
+    Verified: byte-compile + a standalone async test of the exact timer logic
+    (return-value passthrough, exception re-raise + accumulation, voice-only-when-
+    streamed, no-latex-when-no-equations, multi-equation accumulation).
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit a26a9f57c2b24f15bb9552611985e42091c5fca2
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Track graph-render latency as its own analytics stage
+    
+    Adds turn_traces.graph_render_ms (additive migration + tracer whitelist) = the
+    server-side plot->JPEG render time (render only, not the WS send). Timed in
+    dispatch.py _graph_leg around render_graph_gated; marked in orchestrator from
+    the dispatch trace. Surfaced as a "Graph render" stage in _PERF_STAGES and a
+    graph_ms field in the analytics questions rows, so equation vs graph render
+    show separately per question and in aggregate.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 2616aca3d0e0be3dec73c14edb0446ce35277277
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    analytics summary: expose n_generation (generation-avg sample count)
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 230f74b277252241d04f98e336f0db97d2612843
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Revert stale config.py clobber; keep only the intended main.py gzip change
+    
+    The previous sync (070a65a) applied a collaborator's config.py that was based
+    on a 2-day-old checkout (base db470f6), so it silently reverted 939e0bd
+    "Align config defaults with production env" and later — 50 lines of production
+    defaults (model ids, tier-3 toggle, TTS provider/codec, graph/chem/analytics
+    feature flags). Restore config.py to the production version (87b4759).
+    
+    The collaborator's only genuine edits were:
+      • main.py — wire GZip compression (kept; his real change, unaffected).
+      • config.py — TTS_WIRE_CODEC pcm->adpcm; superseded by production's newer
+        "opus" default (decision: keep opus), so no config change remains.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 070a65a9c58b20592fe21748f43fe37a87c4e50e
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Sync main.py + config.py to latest collaborator edits
+    
+    main.py: wire GZip HTTP response compression (minimum_size=500) after CORS
+    so the large admin/analytics JSON payloads ship compressed; WS audio path
+    is untouched (WebSockets bypass ASGI HTTP middleware).
+    
+    config.py: update default settings — LLM/TTS provider + model defaults,
+    Gemini thinking/temperature tuning, tier-3 toggle, TTS wire codec, and
+    several TFT/graph/chem/analytics feature-flag defaults.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 87b47592eb189de32bd5768f56fa483f4afe79af
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-10
+
+    Add equation-render + TTS latency to analytics questions rows
+    
+    analytics_questions() now returns per-question latex_ms (equation render) and
+    tts_ms (voice TTS + stream) from the already-joined turn_traces, surfaced in
+    AdminAnalyticsQuestionRow. Feeds two new columns in the admin Analytics tab.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 324bc6d8c67934e951859cd8c4f5bb57163deedf
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-09
+
+    Add range-aware admin analytics endpoints + model-selection latency
+    
+    - New GET /api/frontend/admin/analytics/{summary,questions,timeseries}
+      with range=today|yesterday|7d|30d, powering the admin Analytics tab.
+      * summary: avg/p95 output-generation time (LLM tiers) + avg/p95 total
+        turn time + per-stage breakdown, windowed by range (cached 60s).
+      * questions: per-question generation + total time (individual view).
+      * timeseries: hourly (today/yesterday) / daily (7d/30d) trend buckets.
+    - Instrument model selection (workflow step 4): new turn_traces.model_select_ms
+      column (additive ADD COLUMN IF NOT EXISTS migration + tracer whitelist),
+      marked from the existing pre-router timing in orchestrator.py; added to
+      _PERF_STAGES so it flows into the aggregate breakdown.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit e53ce335a4485e6a93c92ba2968e65a4363ad08d
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-08
+
+    Remove backend CI workflow
+    
+    Reverts the .github/workflows/backend-ci.yml gate for now; not ready to run on GitHub.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 939e0bd6bae06fb80daae02ee092f9f81fa6c6b1
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-08
+
+    Align config defaults with production env
+    
+    Update code defaults in Settings + provider fallbacks to match the
+    deployed values: GEMINI_MODEL=gemini-3.1-flash-lite, TTS_PROVIDER=cartesia,
+    TTS_CHUNK_MODE=balanced, GEMINI_TTS_STYLE/VOICE, PIPER voice defaults,
+    GEMINI_TEMPERATURE/tier budgets, and enable GRAPH_ENABLED / TFT_SYNC_TO_AUDIO /
+    TFT_SCROLL_DOC / TFT_APPEND_EQUATIONS / TFT_SKELETON_WITH_TEXT. No secrets.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 5077d5db267b5dc38d813414d09e8227f4188216
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-07
+
+    fixed readme ci error
+
+commit 7b1fb9434f8cb89d132320c46e227990a1ce0c6f
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-07
+
+    added docs
+
+commit db470f6e111de501e42bf2f61dd892eee151f298
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-06
+
+    Brain optimization pass: verifier ON, MCQ option-match, eval harness, CI
+    
+    Implements improvment/08 §5/§6/§10 (steps 1-6, 13-14). Behaviour-neutral or
+    flag-guarded per the change-control rule; quality-coupled default flips are
+    flagged for a paired eval once a valid API key is available.
+    
+    Accuracy defaults:
+    - MATH_VERIFY_ENABLED False->True: the free numpy/chem/option verifier now runs
+      every quantitative turn; its DISAGREE already gates escalation.
+    - GEMINI_TEMPERATURE 1.0->0.4 (prod already overrode; config comment argued for it).
+    - parse-failure confidence 0.8->0.3 for GARBAGE values (default-to-uncertain so a
+      broken reply routes to escalation); absent/null keeps the 0.8 schema default.
+    
+    MCQ option-match (math_verifier.verify_option_match): gated on is_mcq, a computed
+    final_answer matching no listed option is a wrong-equation signal that outranks a
+    substitute-back agree. Catches the class substitute-back structurally can't.
+    
+    Schema reasoning scaffold: verifier fields (equation/given/unknown/verification_
+    summary/final_answer/...) moved to the TOP of LlmReply so the constrained decoder
+    derives before it declares/phrases - a zero-token CoT effect on the thinking=0 tier.
+    
+    Cost observability: cached_content_token_count captured into telemetry, logged in
+    the [GEMINI] line + tier trace, mirrored on the web path - verifies the implicit-
+    cache discount instead of assuming it.
+    
+    Prompt-as-code: PROMPT_VERSION="1.0.0" stamped into traces; test_prompt_version_
+    budget enforces semver, byte-stable assembly, token budget, append-shaped notes.
+    
+    Testing/CI: new evals/ harness (graders + runner + paired-McNemar report + ~50-case
+    seed golden set across JEE/NEET + refusal/injection); .github/workflows/backend-ci.yml
+    (ruff + pytest + graders selftest). Converted 13 script-style tests to run under
+    pytest (they aborted collection with a module-level sys.exit).
+    
+    Verified: 46 targeted + full offline suite pass on 3.14 (only 3.13+/missing-dep
+    artifacts fail locally, green on CI 3.11); ruff clean on new code; harness selftest
+    + live-path smoke + paired report all work.
+    
+    Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+
+commit a5533e5b6fbb0cf5bf5e878e8c3f1b5206388f80
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-04
+
+    added memory leak protection and cpu crash Iteration 1 done
+
+commit 0896f7c2cea72b2a51780c528a11836b4d2337b9
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-03
+
+    ux ui fixed of tft graph
+
+commit 80f04b6152095af821f78a44af0eed48cdade199
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-03
+
+    fixed graph
+
+commit 9f0068223e78ffc2df7395e67e9309230ac2885d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-03
+
+    added rdkit in req
+
+commit 7250e510be45c756b04cf6b90444bbc1ac53c12d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-03
+
+    bug fixes
+
+commit 5dcb23599e434626c6cc4d9853cfec1e0e8def06
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-02
+
+    fixed graph
+
+commit 4f891538d1f429999b2eb13ace5ae6697dd6410d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-02
+
+    added CHEM RDKIT + CHANGE THE UX + FRONTEND optimzations
+
+commit 9cf98ff00425864b29cf13f2f3d4912a704f75b1
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-02
+
+    added chemistry equation
+
+commit 1ed9d994bd3670759b8214fe6e9ee995481b4282
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-01
+
+    fixed previous bugs and updated
+
+commit 4d79344d069db744d516f400d51803abe229e4e3
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-07-01
+
+    Add code-enforced output validator, guardrails, and math verifier
+    
+    Implements the validation + guardrail layer from system-quality-improvement-report.md
+    (tasks 2.1/2.3/2.4/2.5/2.6/2.8, 3.2, 3.7, 4, 6). All new behaviour is deterministic,
+    fail-open, and a no-op on already-clean replies; defaults keep the pipeline unchanged
+    except for safe repairs.
+    
+    New modules:
+    - output_validator.py: pre-dispatch gate (render-test, speech/display purity,
+      per-query-type voice caps, output-safety), for lamp (LlmReply) + web (SimResponse).
+    - render_check.py: real-render-path LaTeX renderability test (keeps valid chemistry,
+      drops \boxed/aligned/broken).
+    - math_verifier.py: self-contained numeric evaluator + chemistry atom-count balancer
+      + molar mass; disagreement is an escalation signal, never a replacement.
+    - input_guard.py: child-safety (distress/harm/sexual) + prompt-injection detection with
+      near-zero false positives on textbook science; deterministic safe-redirect replies.
+    
+    Wiring (fail-open, gated):
+    - orchestrator: input-safety short-circuit, output validator before dispatch, verifier
+      escalation signal, per-turn LLM-call budget; trace notes for observability (3.7).
+    - frontend_manager._solve_auto: input safety, output validator in _result, loop budget.
+    
+    Schema (2.4): gated verifier fields (equation/given/unknown/final_answer/answer_units/
+    method_tag/verification_summary) + given coercion; schema-twin `verify` param.
+    
+    Prompts: safety/scope/injection GUARDRAILS block (both surfaces), per-type voice caps,
+    SUBJECT NOTES (2.5), CALIBRATION few-shots (2.6), gated VERIFY capture, web dedup (2.3).
+    
+    Config: OUTPUT_VALIDATOR_ENABLED, SAFETY_GUARD_ENABLED, INJECTION_GUARD_ENABLED,
+    RENDER_CHECK_ENABLED, ENFORCE_VOICE_CAPS, MAX_LLM_CALLS_PER_TURN, MATH_VERIFY_ENABLED.
+    
+    Cleanup (2.1): move dead prompts + BAO validator/turn_handler/formatting to legacy/
+    with a CI guard (test_no_legacy_imports.py). Fix graph_renderer ast.Num (removed in
+    Python 3.12+) so the suite runs on modern interpreters.
+    
+    Tests: 50 new pytest tests (all green); full existing suite re-run shows zero new
+    failures (remaining failures are pre-existing: stale graph-field asserts + missing
+    sqlalchemy in this env).
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 910303dc4ae317e5faf06103df713f7fdee31d66
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-07-01
+
+    added OTA
+
+commit 3813d1e15cedb24d4ee59f681c0d1594badfa8b1
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-28
+
+    added the aggregated decomposition
+
+commit 95b612363b46bb4f048faa277297838a0fe0130d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-28
+
+    added todo
+
+commit 57e76f1ac32152a47f2e8249060522dba7089638
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-28
+
+    updated the db
+
+commit 4a4af298b5d13b6fbec7da9ac447cb41b2c06bee
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-28
+
+    analysis related updates
+
+commit 47c2a9e1481d03f3822762bd4e9cb3c7e183186f
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-26
+
+    added GRAPHS end to end
+
+commit a5c7ac2925506e489e4b72c87d952cd3de28771a
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-25
+
+    added new firmware upgrades with backward compaitibility
+
+commit 09ad85ff601db5763a8923731c41c1b59bcd59c4
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-25
+
+    added TTS fix
+
+commit 2e1542b2a807052b1ac436d7d5efc61ecdf7e59e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-24
+
+    TTS Cartesia Stream Optimized and chemistry latext bug fixes
+
+commit 8db448f7f49fd3a224fc971a94f0d58e19cc4d09
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-22
+
+    Add check-verdict guard + lower frustration nudge threshold to 2
+    
+    When a student asks us to VERIFY work they already have ("is my answer
+    right?", "am I doing this right?", "check the solution"), the lamp now
+    reliably gives a plain VERDICT (confirm if correct, first error only if
+    wrong) instead of a Socratic nudge. Previously this was only prompt
+    guidance, so the model often nudged anyway.
+    
+    Implemented as a deterministic injected note, mirroring dispute_note /
+    solve_authorized_note. Gated behind surrender, dispute, and re-affirm so
+    every existing guardrail holds: a check never reveals the full solution,
+    never re-derives at Pro, and never counts as a nudge.
+    
+    - problem_memo: is_check_request() detector + check_verdict_note()
+    - orchestrator: inject the note (gated) after the dispute/memo block
+    - config + .env.example: CHECK_VERDICT_GUARD flag (default on)
+    - also: SOLVE_NUDGE_THRESHOLD 3 -> 2 (frustration-path reveal sooner)
+    - tests: +26 assertions (section N); new scripts/check_verdict_dryrun.py
+    
+    Verified: test_problem_memo 176/176, preroute + dispatch + escalation +
+    focus + llm_output + sync_dispatch all pass; dry-run gating confirmed.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit ac0e72649bf2f6ee5bd4707e2aab0bf770c4d55e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-19
+
+    fixed the requirements
+
+commit 60f9237f19486ce72a5752c0a86885f3cf9d8a41
+Merge: 667052a dc9a936
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-19
+
+    Merge branch 'backend' of https://github.com/ayushmaitistartups-cmyk/Smart-Tutor-Lamp into backend
+
+commit 667052a80084bd8535adccaee6661af9b8248107
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-19
+
+    added cartersia
+
+commit dc9a936dbeed31055ec66c1613ab15c4be2f18f1
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-19
+
+    Objective questions: direct verdict instead of a Socratic nudge
+    
+    When a student asks whether THEIR answer is right on an objective question
+    (MCQ / multiple-select / true-false / fill-in-the-blank), the tutor was
+    deflecting into "check it yourself" nudges — because a bare option pick looks
+    identical to a fishing guess, so the no-reveal default + the PURPOSE GUARD
+    suppressed the verdict. For objective types there is no multi-step process to
+    protect, so a chosen answer is a committed answer to verify, not a guess.
+    
+    - Prompt (turn1 + web brain): OBJECTIVE QUESTIONS — DIRECT VERDICT rule, which
+      overrides the nudge default AND the PURPOSE GUARD for the four objective
+      types. Correct → say so plainly; wrong → correct answer + one-line why;
+      multiple-select → per-selection. Verify before declaring. Open-ended /
+      derivation / multi-step problems keep the Socratic nudge flow.
+    - Pre-router (escalation_router): detect MSQ / true-false / fill-blank +
+      an objective-answer claim ("is (B) right?", "I marked B", "is it true?").
+      New TextSignals.objective / objective_verify, PrerouteDecision
+      .require_objective_verdict, and _OBJECTIVE_VERDICT_SUFFIX (emitted ALONE,
+      superseding the option-verify / mistake-localize notes). Routes to tier-2 so
+      the verdict is verified before it is given.
+    
+    Verify before ship: test_escalation_router (new TEST E), fixes_dryrun PART 1
+    now 36/0; full offline board green — llm_input 32, llm_output 118,
+    problem_memo 150, escalation_router, focus_carry 40, orchestrator_preroute,
+    thinking_keepalive 7, sync_dispatch 25, tester_issue_smoke 51. (information/
+    docs updated locally; that tree is not under git.)
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit bd038514fdfa0b0f4111169c344ba96f179b28ad
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-19
+
+    turned on the flags
+
+commit 8014385210c2ff57c973e6dccd29abad72b806c6
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-19
+
+    reasoning and tts related updates
+
+commit 74c3e2f8c6008cf6d5006dca5b172d28cb849147
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-18
+
+    Fix tutor nudge/verdict issues: open-start, recheck loop, MCQ option (+ H1/H2)
+    
+    User-facing issues:
+    - #1 open-start: "help me solve this" on a NEW problem dropped a mid-solution
+      equation instead of orienting. RULE 9 (prompt) + a deterministic pre-router
+      open-start detector (escalation_router.is_open_start_request → START_HINT,
+      injected by the orchestrator when the turn is not a follow-up) so orientation
+      doesn't depend on tier-1's minimal-thinking judgment.
+    - #2 recheck loop: repeatedly asking to recheck a CORRECT answer produced a
+      fresh invented objection each time. CONSISTENCY clause in RULE 4 (lamp), the
+      web check template, and the pre-router mistake-localize suffix: same verdict
+      on a repeat recheck, never a new objection; recheck your own work first.
+    - #3 MCQ option: "tell the final answer" gave a full solution but never named
+      the option. MULTIPLE-CHOICE rule (lamp + web) + reveal-completeness guard
+      extended to require the option letter (problem_memo._expected_option /
+      _option_present; REVEAL_GUARD_NOTE updated).
+    
+    High-level prompt bugs:
+    - H1 same_problem: decoupled the trailing rule from the answer key (decide every
+      turn) — fixes the history-bleed regression.
+    - H2 SOLVE-signal: trimmed RULE 8's surrender list to genuine surrender + a
+      required prior hint; "idk"/"I don't get it"/"what's the answer" are nudge cues,
+      not instant-solve — resolves the contradiction with the state-isolation block.
+    
+    Verification: scripts/fixes_dryrun.py (PART 1 deterministic 27/0; PART 2 live,
+    gated on GEMINI_API_KEY). Offline suites green: llm_input 32, llm_output 118,
+    problem_memo 150, escalation_router, focus_carry 40.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit b235d4e1645bb1b1d983754cc689919bc8cbb0c9
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-18
+
+    Confirm correct answers on recheck instead of nudging
+    
+    When a student asks to check/recheck an answer they already have ("is this
+    right?", "are you sure?", "recheck this"), the lamp was giving a Socratic
+    nudge instead of a verdict — the never-reveal-on-first-pass posture treated
+    confirming a correct answer as "revealing" it. Add a check/recheck carve-out
+    to RULE 4 (lamp) and the check template (web): give the verdict plainly —
+    confirm a correct answer and stop, pinpoint the first error if wrong.
+    
+    Preserves the Socratic purpose via a PURPOSE GUARD: the verdict applies only
+    when the student has a SPECIFIC answer/step to verify; fishing for the answer
+    with no attempt stays on the nudge / earned-reveal path (RULE 8).
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 6cc74232ee04d5f4870eb6459d80d6f07420b4c0
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-18
+
+    Fix nudges starting mid-solution on open-ended queries
+    
+    Add a "match the nudge to where the student is on the path" rule to both
+    surfaces: on an open-ended request ("help me solve this", "how do I start",
+    or just a shown problem with no/vague audio) with no prior progress, the
+    student is at the beginning — lead with a one-line overview (problem type +
+    unlocking strategy) and the genuine first step, instead of handing over an
+    intermediate equation from the middle of the solution. Equation is optional
+    in the first nudge. Targeted queries ("what's the next step", a check, "why
+    does this work") are still answered at that point.
+    
+    - turn1_system.py: new RULE 9 (user_input renumbered to 10)
+    - gemini_brain.py: mirrored into the SOCRATIC GATE so both surfaces match
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit f831ccb2473c0331e93de49e861a37ae8aa5f656
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-18
+
+    added claude fix
+
+commit c44f5cb20814c49dd8f3c1ca9377d88efc26982d
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-18
+
+    Fix nudges starting mid-solution on open-ended queries
+    
+    Add a "match the nudge to where the student is on the path" rule to both
+    surfaces: on an open-ended request ("help me solve this", "how do I start",
+    or just a shown problem with no/vague audio) with no prior progress, the
+    student is at the beginning — lead with a one-line overview (problem type +
+    unlocking strategy) and the genuine first step, instead of handing over an
+    intermediate equation from the middle of the solution. Equation is optional
+    in the first nudge. Targeted queries ("what's the next step", a check, "why
+    does this work") are still answered at that point.
+    
+    - turn1_system.py: new RULE 9 (user_input renumbered to 10)
+    - gemini_brain.py: mirrored into the SOCRATIC GATE so both surfaces match
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 027013c7bd445909e875efef5da117887841fde7
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-17
+
+    TTS leads + focus mode
+
+commit 1ca7dcf70d98d78446df132d14f351cd2a0db3d0
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    TFT error verbose and bug fix
+
+commit eecd87adc29b8dff6012c138ed4c7f2a26eda3df
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    bugs fixses
+
+commit 466fced30d7e8d3a39c91ac87b3fe64c717557e8
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    fixed prompt
+
+commit 00d20d6544cf2df9fa6265f08d27589edd031d40
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    added STREAM
+
+commit 920e0e39bd47ae8671ef2a97c0c3cbc91c61d197
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    upgraded Aiohttp
+
+commit fad55b596e45e388d4b8e762cb28272330037280
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    CHUNK MODE ADDED
+
+commit e17e0dcde88c1cf4916d0deab1e9cb313b87b599
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-16
+
+    added temp fix
+
+commit 467d2a5afe5f21af3b8a3a99d915398a72ffc128
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-16
+
+    Added Claude STT
+
+commit dae5bb962033f021312faeda29115e5f528c44ce
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-15
+
+    fixed broken json of tier 2 thinking
+
+commit afeac3aca0d99526df1595d994c0050599320c75
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-15
+
+    added gemini fixes
+
+commit cbc29203dc542e3f5d6f8ebfbad8040e0aa158fa
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-15
+
+    added claude prompt guide
+
+commit a68f9b023f51d58d9e04f6a7612a707a5bf7f8c1
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-15
+
+    503 fix
+
+commit 9f90c1d9a52d461e9155bf4222d10c977c0ce332
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-14
+
+    fixed history bleed
+
+commit af0587efc57def63efc2ec6e00548a1a73b1e283
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-14
+
+    added false alarm gaurd
+
+commit fa731956c32a99f941063eef18bc52c32df8da85
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-13
+
+    gemini flash 3 wired
+
+commit 0e3e4810052714951e9f5239c1eb0b8b2d1d68db
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-13
+
+    fixed doubts and other bugs
+
+commit f033ea2dda62ddcdb5c2d65cffe961d8cd37e76d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-13
+
+    Follow up fixes
+
+commit 4322c202ebc1bae8501bc17730959d060ab39155
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-13
+
+    FOCUS + NUDGE + FOLLOW up
+
+commit 2d63ee2288a0f31d2ac55aa809c750190a310b9c
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-12
+
+    Nudge + FOCUS + Escalation
+
+commit 456d78a6e01f46c1bfc806fc0612195b880f3017
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-12
+
+    Updated Screen display outputs
+
+commit 4fdb6de3a72ea58e3a48c3d8820d407043a190a8
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-12
+
+    Added Bound Box and Updated supabase
+
+commit 1f79f60fae68100f9ca3917b3cb45c26512a0e56
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-12
+
+    Turns Updated and other issues resolved
+
+commit 93bb72917a56030a4e618baf9487114bbd8b4157
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-12
+
+    added frontend error log
+
+commit 17837d61688a45098cd6061a12278af1d68cf067
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-12
+
+    added arch.md
+
+commit c381255b318672710aac530b60a50004beb8b1f2
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-12
+
+    fixed the bugs
+
+commit b193321745ca6c1541d0e2507bb9e60aa6471c89
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-12
+
+    Changes the system prompt arch
+
+commit 76c4257d364d17bdc1ae7b37f909badff149ca68
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-11
+
+    bug fix
+
+commit 91956458c5aed09625707b2495f450a5c73cd989
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-11
+
+    bug fix
+
+commit 2632caa33c1fbff74d27820de215187ea10de451
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    fixed bug
+
+commit c89f20f971aeb77e5304cc0f989f5819eab89d93
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    fixed bugs
+
+commit 5e4f5cb3cbe1fcbeb77ca2f94551af59d68d6843
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    added ADPCM and bug fixes
+
+commit 0c4bdc200f4f26b1e0714b7a25bd5f070d72515a
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    Added Opus and ADPCM coded
+
+commit efaca4900b36effc6e1e4dc028041fd90665d254
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    fixed unmirror
+
+commit 67ac4e9784e64bea6283b4fcc3444074bae47229
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    bu fix 2
+
+commit 1eb928f17aefab96932f12e28dda05dc0a3fbd38
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-10
+
+    Fixed bugs and added enhancements
+
+commit cd70a9caf66cdfe13d00c6e266ed1576e4b36186
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-09
+
+    Fixed the tts and DBMS bugs
+
+commit cf28136a8155f85a9be1b35f070e5e3beec4e3bc
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-08
+
+    Added Pointing and INFO for latex latency
+
+commit dc166bf7f117b6c7895348359862710348010e22
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-08
+
+    Remove graph_renderer.py — graph rendering feature dropped
+
+commit 56646773f1ee4a2c948b50b8e26df42a124254c3
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-08
+
+    Reapply web prompt changes lost in Samiul integration pull
+    
+    Restores changes from 8418c76 that were overwritten by 6b16c38:
+    - Fixed recipe framing: each template is WHAT/ORDER/WHAT-ON-SCREEN
+    - Voice caps: mistake_id/check 35->50, formula 25->35, definition 15->25,
+      calc/derivation/concept 45->65, other 20->30
+    - calc: 3-step order (method, unlocking step, final answer with units)
+    - Hint frustration rule: give compact answer after student asks >2 times
+    - Profile: first name only, removed prep_duration, focus/strong/weak
+      (history-driven, not static profile)
+    
+    Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+
+commit 10a342da548e1235798b5fb25e45c40f2fed7fae
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-08
+
+    fixed the Redis
+
+commit 6a7c2932d67e5d342a6a8e50da707043f296b8bd
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-08
+
+    Fixed Memory issue
+
+commit 6b16c38d419a07a054f510de1a36b6d652e1ee97
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-08
+
+    Fixed the whole integration, removed the graphs, fixed the camera iamge pipeline
+
+commit 7154406ba46b8c68da6a85149e652d8da9e2d9f0
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-08
+
+    Add TFT graph rendering + escalation pre-router; align lamp prompts
+    
+    Three backend features (NO firmware changes):
+    
+    1. Lamp prompt alignment (turn1/turn2_system.py)
+       - query_type-driven answer recipes with per-type voice word-caps
+       - chemistry-in-mathtext + graph-field guidance
+       - hint / frustration / silent self-verify rules ported from the web brain
+    
+    2. Phase-1 graph rendering on the 4-inch TFT (full-screen, no firmware change)
+       - Graph/GraphSeries models + optional `graph` field on LlmReply
+       - graph_renderer.py: restricted-AST evaluator (no eval of raw input) +
+         matplotlib -> 320x200 RGB565 in the existing TFT_FRAME format
+       - dispatch ships the graph full-screen (clears the text card); precedence
+         graph > equations > text; defensive fallback to equation/speech on failure
+    
+    3. Deterministic escalation pre-router (improvements section 3)
+       - escalation_router.py: image-quality gate (retake blurry/dark/tiny photos,
+         zero LLM spend) + keyword text rules -> deterministic START tier
+       - lamp orchestrator + web simulate wired; Groq Whisper fast pre-STT gives the
+         lamp a routing transcript before tier-1 (parallel with image enhancement)
+       - Tier-3 (Gemini Pro) wired into the lamp behind GEMINI_TIER3_ENABLED
+       - MCQ -> option verification; "where did I go wrong" -> mistake localization
+       - post-answer self-confidence escalation kept as the second gate
+    
+    Tests: test_escalation_router.py, test_orchestrator_preroute.py, and updated
+    test_dispatch_dryrun.py (fixed pre-existing stale kind="latex" cases) - all green.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit 8418c76c4283db346b532c6b403c74ed26534f64
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-07
+
+    Refine query_type templates, voice caps, profile and hint rules
+    
+    - Each template is now an explicit fixed recipe (what, order, screen)
+    - Raised voice caps: mistake_id/check 35->50, formula 25->35,
+      definition 15->25, calc/derivation/concept 45->65, other 20->30
+    - calc template now has a clear 3-step order: method, unlocking step,
+      final answer with units
+    - Hint exception: give full answer after student asks >2 times, compact
+    - Profile: use first name only, removed prep_duration, removed
+      focus/strong/weak (to be driven by user history instead)
+    - Removed stray inline debug comment on definition template line
+    
+    Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+
+commit 285fd2d4fdeb7aa55af292ed04b6d264be0c3199
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-07
+
+    Fixed image processing and gemini Network retry
+
+commit 75b96f885c349079b6bbb0df3982f99f3fe67ebc
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-07
+
+    Updates Turns and other fixes
+
+commit b46cefa65eec6cc9763e1c4c21e1b0103184e546
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-07
+
+    chore: update gitignore and untrack sensitive files
+
+commit f55399ee872097a70c7fdac28eefc27bfe231846
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-06
+
+    Fixed TTS bug
+
+commit 77212aece8788bece37e181fb1446d376b55939e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-06
+
+    added tts and latex bug fixed
+
+commit 90477e4025bbbcfd982994171d7fc4160384236e
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-06
+
+    Restructure web simulator prompt around query_type + hard voice cap
+    
+    Replace the length-tier system in gemini_brain.py's web prompt with
+    per-query-type answer templates keyed to the existing query_type enum,
+    each carrying a hard voice cap (15-45 words). Detail now routes to the
+    screen as multi-step aligned LaTeX; the voice stays a short spoken
+    summary. Make query_type drive speech+display (was an analytics-only
+    tag), switch depth from an override to a blend, add the verdict to
+    mistake-type to fix flow, rename the self-check section to avoid
+    confusion with the student check query, and de-duplicate repeated rules.
+    
+    Web prompt only - lamp prompt (turn2_system.py) intentionally unchanged.
+    
+    Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
+
+commit b376cf74f39f29b3ec9d0bfab899957070e0eb66
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-05
+
+    push small fixes
+
+commit 6b093acad299fbde5f38a481d0f25d818c0d2880
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-05
+
+    added low TTS
+
+commit 73c849954ac2f5327eb8b5ab9bcc85a72a711795
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-04
+
+    Added multi llm features
+
+commit b67e3e9e446068c654c49ffb53422984197b4a0b
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-06-04
+
+    bug fixes from firmware side and storing iamge locally from esp32 for dev purpose
+
+commit 3249c351aed0a2b7788bd646343225ddbf10fdf6
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-03
+
+    Run.md updates
+
+commit 8b02271aa406fb6ea5176acfa98af2999afa3c56
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-03
+
+    Admin data fetch Updates
+
+commit 53138d8ffa71b6daa8f2291f70aa227c48a3d64b
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    supabase updates
+
+commit 017ca2470736ebd94403ac5606c51e1ff82af0e7
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    fixed bugs
+
+commit 5a827089951f87467e3a035e76f1a7c6e7aab935
+Merge: 45440c6 224be7f
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    Merge branch 'backend' of https://github.com/ayushmaitistartups-cmyk/Smart-Tutor-Lamp into backend
+
+commit 45440c65c178d2c8900fa654dda26735ae7c189d
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-06-02
+
+    Admin,DB and consistency related updates
+
+commit 224be7f60d7c7a5cbf91cf00c234a0106259b71b
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-06-02
+
+    Make web tutor voice length adaptive + document prompt sections
+    
+    Replace the fixed "2-3 sentences" speech rule in the web brain
+    (gemini_brain.py) with an adaptive two-step length rubric: query kind
+    sets the ceiling, learner level/preference picks the tier (SHORT/MEDIUM/
+    DETAILED, stated in sentences+words). Add a screen-by-question-type guide
+    (KaTeX, aligned env for multi-step), a multi-type handling rule, a
+    graph-rendering honesty note, and a numerical self-check. Restructure
+    both prompt strings into #-headed, self-documenting sections.
+    
+    Web-only; the lamp prompt is unchanged.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 25e3ad287134bfdc165d953271b175437dcaed31
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Revert tier-3 escalation on the lamp (keep it web-only)
+    
+    The lamp orchestrator goes back to the two-tier (Flash thinking-0 -> Flash thinking-512) dispatch; tier-3 (Gemini Pro) now runs only on the web /simulate path (frontend_manager + gemini_brain). Restores orchestrator.py + llm_gemini.py to their pre-tier-3 (multi-image) state. final_tier/escalation_path columns stay (web populates them; lamp turns default to tier 1).
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 25847673df6553bd4aeae002bf1e5c0ee5b2b327
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Crisp web voice output: cap speech + explain-properly trigger
+    
+    The web brain prompt told the model to work problems through step by step aloud, making voice answers too long. Cap speech at 2-3 sentences (~50 words), push step-by-step working to the screen, and only give a full spoken explanation when the student explicitly asks (explain properly / in detail / step by step). Web only; lamp prompt untouched.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 96221c18d6bd8d43e98de9f49c435e9830e4017e
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Enhance web /simulate images before LLM (helps small handwriting)
+    
+    The web brain path sent raw frames straight to Gemini, so faint/small handwriting reached it un-sharpened. Run the same CLAHE+unsharp+contrast pipeline the lamp uses, off-thread, at max_dim=2048 so it sharpens without the default 1280 downscale. Errors fall back to raw bytes — never drops a frame.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 61ac0921248317e2040e1b2e8a4ff2e035e082cb
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Fix escalation_path column type to match live schema (text[] not jsonb)
+    
+    The live Supabase turns table already had final_tier (smallint) + escalation_path (text[]). The model declared escalation_path as JSONB, which would make Postgres reject every turn insert. Switch to ARRAY(Text) to match.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit cb128eb34d8de56a6fb822d6f8969ca38f088b3a
+Author: ayushmaitistartups-cmyk <ayushmaiti.startups@gmail.com>
+Date:   2026-05-31
+
+    Add tier-3 (Gemini Pro) escalation + smart-skip routing
+    
+    Tiered LLM dispatch per ESCALATION_PLAN.md: tier-1 Flash self-classifies, escalating to tier-2 (Flash+thinking) or tier-3 (Pro) via a smart-skip router that jumps straight to the right ceiling. Wired into BOTH the lamp orchestrator and the web /simulate path. Adds final_tier + escalation_path telemetry/columns. Tier-3 OFF by default (GEMINI_TIER3_ENABLED); tier-4 bridge stubbed/deferred.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+commit 9d242b49487fc8b25045a5c049b43649bcc4fcac
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-30
+
+    Added Redis and multi-image system
+
+commit faa480d41049e56bf8f05042035c523a956fa1ba
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-30
+
+    Bug fixes
+
+commit 535501896a58ca4576c3b9750a6046c7f98ae4ae
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-30
+
+    Clerk OAuth Fix
+
+commit 4754be00fd7c71f997ee5e904781f3c4c42488a8
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-05-29
+
+    Added clerk
+
+commit f12d9fba620817d3dfe29f8ba1cd1e59289ef072
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    added full session and db with frotnend
+
+commit 21fac6293a3d8506f7388d87c270e45652434541
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    Added frontend backend connection
+
+commit 7d894d55b47a7fc1e4dd4952ffe4d398a55f7a83
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    major fixes
+
+commit 4b012c71e98bcfbf70cf212019f3aacb24af543e
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-29
+
+    DB added
+
+commit e71b78abec941a388e506327743078f1280775d4
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-28
+
+    Added Redis and Auth with esp to backend to frontend
+
+commit 7f5a73741938d3833374467021bd4f548474484d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-28
+
+    Added and refined DBMS doc
+
+commit c7dc2ce0697b102aa6cf6434cfb054e7b37f6c63
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-27
+
+    Added Latest Session memory Guide
+
+commit ed25ac818e7afa967720213236aa7a1cec39285d
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-27
+
+    Added TTS guide and Layer 5 and 6 DONE!
+
+commit 43d54be79bada051d0da665111096485aacb0afc
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-26
+
+    Added escalation intial with supabase doc
+
+commit c3531d0af4c31bf4f4ed4914264caff874c62fd0
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-26
+
+    Added guide for DB
+
+commit c19e3b03eb9016503fc16b8da63063833c26ea2f
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-26
+
+    Layer 1,2,3,4 DONE!
+
+commit da4bd6ac8af66f0c2dd5928b31334304095a628d
+Author: shashi-3000 <shashi.yadav.ug23@nsut.ac.in>
+Date:   2026-05-26
+
+    LAYER 1 TO LAYER 4
+
+commit 4f7a77dd84ea17921e1eb545f16b80e8edc587f8
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-26
+
+    Layer 3 and layer 4 done
+
+commit bc4ba834c497fa11d10c9d661a5c7e502c99fe4b
+Author: samiul <samiulseikh1221@gmail.com>
+Date:   2026-05-26
+
+    Added temp files

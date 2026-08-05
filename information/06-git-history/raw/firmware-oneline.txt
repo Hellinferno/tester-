@@ -1,0 +1,21 @@
+c699e72 | 2026-07-03 | samiul | FIRST ITERATION COMPLETE
+e1de15a | 2026-07-02 | samiul | added ota and chem and its before ux change
+aa2143c | 2026-06-29 | samiul | added Graphs and other optimization of compression
+7408aa5 | 2026-06-12 | samiul | fixed bugs
+8c13325 | 2026-06-10 | samiul | Bug fixes and Lates sequential
+7db8fcc | 2026-06-10 | samiul | ADDED ADPCM
+f8c53a6 | 2026-06-08 | samiul | Fixed bugs and UI enhancement
+7092bab | 2026-06-07 | samiul | Added push to talk and bug fixes
+8bf384b | 2026-06-07 | samiul | tft ui enhanced
+af16f95 | 2026-06-07 | samiul | fixed VAD and ui
+713c6b0 | 2026-06-07 | samiul | fix tts and i2s speaker and mic
+e1573d5 | 2026-06-05 | samiul | fixed auth and flow with the backend
+080d6be | 2026-06-04 | samiul | added setting page and wifi and tft bug fixes
+598839a | 2026-05-29 | samiul | added context
+79ef4b3 | 2026-05-29 | samiul | bug fixes
+b822044 | 2026-05-28 | samiul | cleaned the auth
+0960476 | 2026-05-27 | samiul | Fixes
+7d9b370 | 2026-05-26 | samiul | added fully working version with dummy backend
+ee76d03 | 2026-05-25 | samiul | Fixed
+39bc06c | 2026-05-25 | samiul | Added Full firmware pipeline
+ab1313c | 2026-05-25 | samiul | Added Firmware
