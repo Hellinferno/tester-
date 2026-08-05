@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Loader2, Play, Plus, Square, X } from 'lucide-react';
+import { Check, Copy, Download, FolderOpen, Loader2, Play, Plus, Square, X } from 'lucide-react';
 import { ModelInput } from './ModelInput';
+import { download } from './RouterShared';
 import { OCR_INSTRUCTION, OrModel, chat, fileToDataURL, pricingFor, usdCost, userMessage } from '../lib/openrouter';
 import { getStored, setStored } from '../lib/settings';
 import { isMistralOcrModel, mistralOcr } from '../lib/mistralOcr';
@@ -13,6 +14,7 @@ import { runPool } from '../lib/pool';
 type OcrItem = {
   id: string;
   file: File;
+  relPath?: string; // set for folder-added files (webkitRelativePath)
   dataUrl: string;
   status: 'idle' | 'running' | 'done' | 'error';
   text?: string;
@@ -25,6 +27,9 @@ type OcrItem = {
 
 let idSeq = 0;
 const fmtUsd = (c: number) => '$' + c.toFixed(c >= 0.01 ? 4 : 6);
+// A folder picker ignores `accept`, so filter by mime with an extension fallback.
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|tiff?|avif|heic|heif)$/i;
+const displayName = (it: OcrItem) => it.relPath || it.file.name;
 
 export const OcrView: React.FC = () => {
   const { provider, endpointsVersion } = useProvider();
@@ -35,11 +40,14 @@ export const OcrView: React.FC = () => {
   const [items, setItems] = useState<OcrItem[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [modelList, setModelList] = useState<OrModel[]>([]);
   const [copiedId, setCopiedId] = useState('');
+  const [copiedAll, setCopiedAll] = useState(false);
   const stopRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setModel(getStored('or.ocr.model', ''));
@@ -53,13 +61,25 @@ export const OcrView: React.FC = () => {
     fetchProviderModels(provider).then(setModelList);
   }, [provider, endpointsVersion]);
 
-  const addImages = async (files: FileList | null) => {
+  const addFiles = async (files: FileList | null) => {
     if (!files) return;
+    setNotice('');
+    const all = Array.from(files);
+    const images = all.filter((f) => f.type.startsWith('image/') || IMAGE_EXT.test(f.name));
+    const skipped = all.length - images.length;
+    if (!images.length) {
+      if (skipped) setNotice(`No images found — ${skipped} non-image file${skipped === 1 ? '' : 's'} skipped.`);
+      return;
+    }
+    if (images.length > 150 && !window.confirm(`This adds ${images.length} images — each one is an API call on Run all. Continue?`)) return;
+    const relOf = (f: File) => (f as { webkitRelativePath?: string }).webkitRelativePath || '';
+    images.sort((a, b) => (relOf(a) || a.name).localeCompare(relOf(b) || b.name));
     const added: OcrItem[] = [];
-    for (const file of Array.from(files)) {
-      added.push({ id: `ocr-${++idSeq}`, file, dataUrl: await fileToDataURL(file), status: 'idle' });
+    for (const file of images) {
+      added.push({ id: `ocr-${++idSeq}`, file, relPath: relOf(file) || undefined, dataUrl: await fileToDataURL(file), status: 'idle' });
     }
     setItems((prev) => [...prev, ...added]);
+    if (skipped) setNotice(`${images.length} image${images.length === 1 ? '' : 's'} added · ${skipped} non-image file${skipped === 1 ? '' : 's'} skipped.`);
   };
 
   const patch = (id: string, p: Partial<OcrItem>) =>
@@ -131,6 +151,50 @@ export const OcrView: React.FC = () => {
     }
   };
 
+  // ── Export: every item keyed by its image name (errors included) ──────
+  const finished = items.filter((it) => it.status === 'done' || it.status === 'error');
+
+  const exportJson = () =>
+    download(
+      'ocr-results.json',
+      JSON.stringify(
+        items.map((it) => ({
+          image: displayName(it),
+          status: it.status,
+          text: it.text ?? '',
+          ...(it.error ? { error: it.error } : {}),
+          tokens: it.tokens,
+          pages: it.pages,
+          latencyMs: it.latencyMs,
+          cost: it.cost,
+        })),
+        null,
+        2,
+      ),
+      'application/json',
+    );
+
+  const exportCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [['image', 'status', 'text', 'error', 'tokens', 'pages', 'latency_ms', 'cost_usd'].map(esc).join(',')];
+    for (const it of items)
+      rows.push([displayName(it), it.status, it.text ?? '', it.error ?? '', it.tokens ?? '', it.pages ?? '', it.latencyMs ?? '', it.cost ?? ''].map(esc).join(','));
+    download('ocr-results.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+  };
+
+  const copyAll = async () => {
+    const digest = finished
+      .map((it) => `=== ${displayName(it)} ===\n${it.status === 'error' ? `[error] ${it.error}` : it.text || '(no text found)'}`)
+      .join('\n\n');
+    try {
+      await navigator.clipboard.writeText(digest);
+      setCopiedAll(true);
+      setTimeout(() => setCopiedAll(false), 1200);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-studio-canvas">
       <header className="flex items-center justify-between border-b border-studio-line px-6 py-[13px]">
@@ -154,6 +218,7 @@ export const OcrView: React.FC = () => {
 
       <div className="flex-1 overflow-auto px-6 py-6">
         {error && <div className="mb-3 text-sm text-red-600">{error}</div>}
+        {notice && <div className="mb-3 text-sm text-studio-muted">{notice}</div>}
 
         <div className="mb-6 rounded-xl border border-studio-border bg-studio-surface p-4">
           <div className="grid gap-4 md:grid-cols-2">
@@ -196,20 +261,55 @@ export const OcrView: React.FC = () => {
           </div>
         </div>
 
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-medium text-studio-muted">Images ({items.length})</h3>
-          <button
-            onClick={() => fileInput.current?.click()}
-            className="flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add images
-          </button>
-          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { addImages(e.target.files); e.currentTarget.value = ''; }} />
+          <div className="flex flex-wrap items-center gap-2">
+            {finished.length > 0 && (
+              <>
+                <button
+                  onClick={copyAll}
+                  title="Copy every result with its image name"
+                  className="flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
+                >
+                  {copiedAll ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />} {copiedAll ? 'Copied' : 'Copy all'}
+                </button>
+                <button
+                  onClick={exportJson}
+                  title="Download all results as JSON, keyed by image name"
+                  className="flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
+                >
+                  <Download className="h-3.5 w-3.5" /> JSON
+                </button>
+                <button
+                  onClick={exportCsv}
+                  title="Download all results as CSV, keyed by image name"
+                  className="flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
+                >
+                  <Download className="h-3.5 w-3.5" /> CSV
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => folderInput.current?.click()}
+              title="Add every image inside a folder (subfolders included)"
+              className="flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
+            >
+              <FolderOpen className="h-3.5 w-3.5" /> Add folder
+            </button>
+            <button
+              onClick={() => fileInput.current?.click()}
+              className="flex items-center gap-1.5 rounded-full border border-studio-border px-3 py-1.5 text-xs text-studio-text hover:bg-studio-hover"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add images
+            </button>
+          </div>
+          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.currentTarget.value = ''; }} />
+          <input ref={folderInput} type="file" hidden {...({ webkitdirectory: '' } as Record<string, string>)} onChange={(e) => { addFiles(e.target.files); e.currentTarget.value = ''; }} />
         </div>
 
         {items.length === 0 ? (
           <div className="rounded-xl border border-dashed border-studio-border py-12 text-center text-sm text-studio-faint">
-            Add images, pick a vision model, then Run all to extract their text.
+            Add images or a whole folder, pick a vision model, then Run all to extract their text.
           </div>
         ) : (
           <div className="space-y-3">
@@ -219,7 +319,7 @@ export const OcrView: React.FC = () => {
                 <img src={it.dataUrl} alt={it.file.name} className="h-24 w-24 shrink-0 rounded-lg object-cover ring-1 ring-studio-border" />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="truncate text-xs text-studio-muted">{it.file.name}</span>
+                    <span className="truncate text-xs text-studio-muted">{displayName(it)}</span>
                     <div className="flex items-center gap-2">
                       {it.status === 'done' && (
                         <span className="font-mono text-[10px] text-studio-faint">
