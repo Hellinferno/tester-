@@ -8,6 +8,7 @@ import { download } from './RouterShared';
 import { OCR_INSTRUCTION, OrModel, chat, fileToDataURL, pricingFor, usdCost, userMessage } from '../lib/openrouter';
 import { getStored, setStored } from '../lib/settings';
 import { isMistralOcrModel, mistralOcr } from '../lib/mistralOcr';
+import { isNvidiaOcrModel, nvidiaOcr } from '../lib/nvidiaOcr';
 import { activeBaseUrl, activeKey, fetchProviderModels, providerNotReady } from '../lib/providers';
 import { useProvider } from '../lib/providerContext';
 import { runPool } from '../lib/pool';
@@ -98,6 +99,13 @@ export const OcrView: React.FC = () => {
     const useOcrApi = isMistralOcrModel(model);
     if (useOcrApi && provider !== 'custom')
       return setError('mistral-ocr models need the Custom provider with base URL https://api.mistral.ai/v1.');
+    const useNvidia = isNvidiaOcrModel(model);
+    if (useNvidia) {
+      if (provider !== 'custom')
+        return setError('NVIDIA OCR models need the Custom provider — add an endpoint with your nvapi- key and select it.');
+      if (!apiKey.startsWith('nvapi-'))
+        return setError("The active custom endpoint's key isn't an NVIDIA key (nvapi-…). Add an NVIDIA endpoint in the sidebar and select it.");
+    }
 
     stopRef.current = false;
     const controller = new AbortController();
@@ -108,6 +116,17 @@ export const OcrView: React.FC = () => {
     await runPool(items, batchSize, async (item) => {
       if (stopRef.current) return;
       patch(item.id, { status: 'running', text: undefined, error: undefined, tokens: undefined, pages: undefined, cost: undefined });
+      if (useNvidia) {
+        const r = await nvidiaOcr({
+          model,
+          apiKey,
+          imageDataUrl: item.dataUrl,
+          timeoutMs: 90_000,
+          signal: controller.signal,
+        });
+        patch(item.id, { status: r.error ? 'error' : 'done', text: r.text, error: r.error, latencyMs: r.latencyMs });
+        return;
+      }
       if (useOcrApi) {
         const r = await mistralOcr({
           model,
@@ -258,6 +277,11 @@ export const OcrView: React.FC = () => {
             {isMistralOcrModel(model) && (
               <p className="mt-1 text-[11px] text-studio-faint">
                 mistral-ocr models use Mistral&apos;s dedicated OCR endpoint: the instruction is ignored and the result is the page&apos;s markdown. Billed per page, not per token.
+              </p>
+            )}
+            {isNvidiaOcrModel(model) && (
+              <p className="mt-1 text-[11px] text-studio-faint">
+                NVIDIA OCR models run through the app&apos;s server proxy (their API blocks browser calls). The instruction is ignored; the result is plain detected text (PNG/JPEG only). Needs the Custom provider with your nvapi- key selected.
               </p>
             )}
           </div>
